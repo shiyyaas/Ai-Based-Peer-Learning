@@ -1,0 +1,304 @@
+{
+  "_README": {
+    "purpose": "Test catalogue for the eligibility-aware programme recommender experiment.",
+    "honesty_note": "Eligibility rules are transcribed from the Mahatma Gandhi University UG/PG CAP prospectuses 2026 (see eligibility_sources). Institution names, fees, seat counts and districts are ILLUSTRATIVE placeholders for algorithm testing, not claims about real colleges. No live admission decision should be based on this file.",
+    "eligibility_sources": [
+      {
+        "name": "MGU UG CAP Prospectus 2026 (UGP & Integrated PG)",
+        "url": "https://cap.mgu.ac.in/ugcap/docs/UG_Prospectus.pdf",
+        "accessed": "2026-12-29"
+      },
+      {
+        "name": "MGU PG CAP Prospectus 2026",
+        "url": "https://cap.mgu.ac.in/pgcap/docs/PG_Prospectus.pdf",
+        "accessed": "2026-12-29"
+      },
+      {
+        "name": "KEAM 2026 Prospectus (professional courses, CEE Kerala)",
+        "url": "https://www.cee.kerala.gov.in/keam2026/pdf/Prospectus.pdf",
+        "accessed": "2026-12-29"
+      }
+    ],
+    "rule_semantics": {
+      "stream_any": "student's Plus Two stream must be one of these; null = no stream condition stated",
+      "subjects_required_any": "at least one of these must be a Plus Two optional subject; null = no subject condition stated",
+      "min_marks_percent": "minimum aggregate Plus Two percentage; null = no percentage condition stated",
+      "entrance_exam": "name of a required entrance examination; null = none stated",
+      "subjects_required_all": "every one of these must be a Plus Two subject; null = no such condition"
+    }
+  },
+  "programmes": [
+    {
+      "programme_id": "P-BCA-01",
+      "programme_name": "Bachelor in Computer Applications (Honours)",
+      "degree_level": "UG",
+      "institution": "Illustrative Government Arts & Science College, Kottayam",
+      "institution_type": "government",
+      "district": "Kottayam",
+      "annual_fee_inr": 12000,
+      "interest_tags": [
+        "computing",
+        "software"
+      ],
+      "eligibility": {
+        "stream_any": null,
+        "subjects_required_any": [
+          "Computer Science",
+          "Mathematics",
+          "Statistics",
+          "Accountancy",
+          "Accountancy with AFS",
+          "Accountancy with Computer Accounting",
+          "Accountancy with Computer Applications",
+          "Accountancy with Computer Science",
+          "Informatics Practices"
+        ],
+        "min_marks_percent": null,
+        "entrance_exam": null
+      },
+      "eligibility_rule_text": "Plus Two/equivalent with Computer Science/Mathematics/Statistics/Accountancy/Accountancy with AFS/Accountancy with Computer Accounting/Accountancy with Computer Applications/Accountancy with Computer Science/Informatics Practices as one of the optional subjects.",
+      "rule_verified": true,
+      "fee_status": "illustrative",
+      "next_level": [
+        "PG Computing",
+        "Employment"
+      ]
+    },
+    {
+      "programme_id": "P-BCA-02",
+      "programme_name": "Bachelor in Computer Applications (Honours)",
+      "degree_level": "UG",
+      "institution": "Illustrative Self-Financing College of Applied Sciences, Ernakulam",
+      "institution_type": "self_financing",
+      "district": "Ernakulam",
+      "annual_fee_inr": 65000,
+      "interest_tags": [
+        "computing",
+        "software",
+        "ai"
+      ],
+      "eligibility": {
+        "stream_any": null,
+        "subjects_required_any": [
+          "Computer Science",
+          "Mathematics",
+          "Statistics",
+          "Accountancy",
+          "Accountancy with AFS",
+          "Accountancy with Computer Accounting",
+          "Accountancy with Computer Applications",
+          "Accountancy with Computer Science",
+          "Informatics Practices"
+        ],
+        "min_marks_percent": null,
+        "entrance_exam": null
+      },
+      "eligibility_rule_text": "Same MGU BCA (Honours) subject condition as P-BCA-01.",
+      "rule_verified": true,
+      "fee_status": "illustrative",
+      "next_level": [
+        "PG Computing",
+        "Employment"
+      ]
+    },
+    {
+      "programme_id": "P-BSCS-01",
+      "programme_name": "B.Sc. (Honours) Computer Science",
+      "degree_level": "UG",
+      "institution": "Illustrative Aided College, Thrissur",
+      "institution_type": "aided",
+      "district": "Thrissur",
+      "annual_fee_inr": 18000,
+      "interest_tags": [
+        "computing",
+        "science"
+      ],
+      "eligibility": {
+        "stream_any": [
+          "science"
+        ],
+        "subjects_required_any": [
+          "Mathematics",
+          "Computer Science",
+          "Informatics Practices"
+        ],
+        "min_marks_percent": null,
+        "entrance_exam": null
+      },
+      "eligibility_rule_text": "Plus Two/equivalent in science stream with Mathematics/Computer Science/Informatics Practices as compulsory subjects.",
+      "rule_verified": true,
+      "fee_status": "illustrative",
+      "next_level": [
+        "PG Computing",
+        "Research"
+      ]
+    },
+    {
+      "programme_id": "P-IMCA-01",
+      "programme_name": "Integrated Master of Computer Applications",
+      "degree_level": "Integrated PG",
+      "institution": "Illustrative University Department, Kottayam",
+      "institution_type": "university_department",
+      "district": "Kottayam",
+      "annual_fee_inr": 35000,
+      "interest_tags": [
+        "computing",
+        "software",
+        "ai"
+      ],
+      "eligibility": {
+        "stream_any": null,
+        "subjects_required_any": [
+          "Mathematics",
+          "Statistics",
+          "Accountancy",
+          "Informatics Practices",
+          "Computer Science",
+          "Computer Application",
+          "Information Technology",
+          "Web Application",
+          "Typography and Computer Application",
+          "Artificial Intelligence and Data Science"
+        ],
+        "min_marks_percent": 45,
+        "entrance_exam": null
+      },
+      "eligibility_rule_text": "Plus Two/equivalent with not less than 45% marks and with Mathematics/Statistics/Accountancy/Informatics Practices/Computer Science/Computer Application/Information Technology/Web Application/Typography and Computer Application/Artificial Intelligence and Data Science as one of the optional subjects.",
+      "rule_verified": true,
+      "fee_status": "illustrative",
+      "next_level": [
+        "Employment",
+        "Research"
+      ]
+    },
+    {
+      "programme_id": "P-BCOM-01",
+      "programme_name": "B.Com (Honours)",
+      "degree_level": "UG",
+      "institution": "Illustrative Government College, Kollam",
+      "institution_type": "government",
+      "district": "Kollam",
+      "annual_fee_inr": 9000,
+      "interest_tags": [
+        "commerce",
+        "finance"
+      ],
+      "eligibility": {
+        "stream_any": null,
+        "subjects_required_any": [
+          "Book-Keeping and Accountancy",
+          "Commerce",
+          "Commercial Correspondence and Commercial Geography",
+          "Economics",
+          "Life Insurance with Salesmanship",
+          "Banking with Secretarial Practice",
+          "Business Studies",
+          "Mathematics",
+          "Computer Science",
+          "Computer Applications",
+          "Informatics Practice & Management"
+        ],
+        "min_marks_percent": null,
+        "entrance_exam": null
+      },
+      "eligibility_rule_text": "Plus Two with Book-Keeping and Accountancy and any two of the listed subjects (Commerce, Commercial Correspondence and Commercial Geography, Economics, Life Insurance with Salesmanship, Banking with Secretarial Practice, Business Studies, Mathematics, Computer Science/Computer Applications, Informatics Practice & Management).",
+      "rule_verified": true,
+      "fee_status": "illustrative",
+      "note": "Encoded as a simplified required-any list; the 'accountancy plus two more' structure is stricter than this field expresses. See R06 limitations.",
+      "next_level": [
+        "PG Commerce",
+        "Employment"
+      ]
+    },
+    {
+      "programme_id": "P-BTECH-01",
+      "programme_name": "B.Tech. Computer Science and Engineering",
+      "degree_level": "UG",
+      "institution": "Illustrative Government Engineering College, Kannur",
+      "institution_type": "government",
+      "district": "Kannur",
+      "annual_fee_inr": 55000,
+      "interest_tags": [
+        "computing",
+        "engineering"
+      ],
+      "eligibility": {
+        "stream_any": [
+          "science"
+        ],
+        "subjects_required_any": null,
+        "min_marks_percent": null,
+        "entrance_exam": "KEAM",
+        "subjects_required_all": [
+          "Mathematics",
+          "Physics",
+          "Chemistry"
+        ]
+      },
+      "eligibility_rule_text": "KEAM-2026 engineering route: Plus Two with Mathematics, Physics and Chemistry, plus a valid KEAM engineering rank (minimum normalised score applies). Exact academic thresholds vary by clause and category; see KEAM prospectus clauses 6 and 9.7.5.",
+      "rule_verified": true,
+      "fee_status": "illustrative",
+      "next_level": [
+        "PG Engineering",
+        "Employment"
+      ]
+    },
+    {
+      "programme_id": "P-MCA-01",
+      "programme_name": "M.C.A.",
+      "degree_level": "PG",
+      "institution": "Illustrative Aided College, Ernakulam",
+      "institution_type": "aided",
+      "district": "Ernakulam",
+      "annual_fee_inr": 42000,
+      "interest_tags": [
+        "computing",
+        "software"
+      ],
+      "eligibility": {
+        "stream_any": null,
+        "subjects_required_any": [
+          "Mathematics",
+          "Computer Science",
+          "Computer Applications"
+        ],
+        "min_marks_percent": null,
+        "entrance_exam": null,
+        "prerequisite_degree": "BCA or B.Sc. Computer Science with Mathematics at degree level"
+      },
+      "eligibility_rule_text": "Graduation (BCA) or B.Sc. Computer Science with Mathematics/Computer/Electronics/IT as one of the subjects; MGU PG prospectus states a minimum CGPA condition. Simplified here to a degree prerequisite; the CGPA clause is not encoded.",
+      "rule_verified": true,
+      "fee_status": "illustrative",
+      "next_level": [
+        "Employment",
+        "Research"
+      ]
+    },
+    {
+      "programme_id": "P-BSCE-01",
+      "programme_name": "B.Sc. (Honours) Electronics with Computer Technology and Computer Science",
+      "degree_level": "UG",
+      "institution": "Illustrative Self-Financing College, Palakkad",
+      "institution_type": "self_financing",
+      "district": "Palakkad",
+      "annual_fee_inr": 52000,
+      "interest_tags": [
+        "electronics",
+        "computing"
+      ],
+      "eligibility": {
+        "stream_any": null,
+        "subjects_required_any": null,
+        "min_marks_percent": null,
+        "entrance_exam": null
+      },
+      "eligibility_rule_text": "Candidates shall be required to have passed the Plus Two/equivalent examination (no subject condition stated in the prospectus).",
+      "rule_verified": true,
+      "fee_status": "illustrative",
+      "next_level": [
+        "PG Computing",
+        "Employment"
+      ]
+    }
+  ]
+}

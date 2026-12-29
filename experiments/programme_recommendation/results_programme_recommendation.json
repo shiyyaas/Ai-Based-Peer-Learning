@@ -1,0 +1,398 @@
+{
+  "meta": {
+    "catalogue": "experiments/programme_recommendation/catalogue.json",
+    "rules_verified_against": [
+      "https://cap.mgu.ac.in/ugcap/docs/UG_Prospectus.pdf",
+      "https://cap.mgu.ac.in/pgcap/docs/PG_Prospectus.pdf",
+      "https://www.cee.kerala.gov.in/keam2026/pdf/Prospectus.pdf"
+    ],
+    "institutions_and_fees": "illustrative, not real"
+  },
+  "summary": {
+    "verdict_accuracy": 1.0,
+    "verdict_cells": 96,
+    "mismatches": [],
+    "proposed_ineligible_in_top5_total": 0,
+    "baseline_ineligible_in_top5_total": 17,
+    "baseline_top5_slots": 60,
+    "baseline_constraint_violation_rate": 0.2833,
+    "profiles_with_complete_explanations": 12,
+    "profiles": 12
+  },
+  "per_profile": [
+    {
+      "profile": "science_strong",
+      "counts": {
+        "eligible": 6,
+        "unknown": 2,
+        "ineligible": 0
+      },
+      "proposed_top5": [
+        "P-BCA-01",
+        "P-IMCA-01",
+        "P-BSCS-01",
+        "P-BCA-02",
+        "P-BSCE-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-MCA-01",
+        "P-BCA-01",
+        "P-IMCA-01",
+        "P-BCA-02",
+        "P-BSCS-01"
+      ],
+      "baseline_ineligible_in_top5": 0,
+      "explanations_complete": true,
+      "missing_information_examples": {
+        "P-BTECH-01": [
+          "entrance_exams.KEAM"
+        ],
+        "P-MCA-01": [
+          "completed_degree"
+        ]
+      }
+    },
+    {
+      "profile": "commerce_mid",
+      "counts": {
+        "eligible": 5,
+        "unknown": 0,
+        "ineligible": 3
+      },
+      "proposed_top5": [
+        "P-BCOM-01",
+        "P-BCA-01",
+        "P-BCA-02",
+        "P-BSCE-01",
+        "P-IMCA-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-BCOM-01",
+        "P-BSCS-01",
+        "P-BTECH-01",
+        "P-BCA-01",
+        "P-BCA-02"
+      ],
+      "baseline_ineligible_in_top5": 2,
+      "explanations_complete": true,
+      "missing_information_examples": {}
+    },
+    {
+      "profile": "arts_low",
+      "counts": {
+        "eligible": 1,
+        "unknown": 0,
+        "ineligible": 7
+      },
+      "proposed_top5": [
+        "P-BSCE-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-BTECH-01",
+        "P-BCOM-01",
+        "P-BSCE-01",
+        "P-MCA-01",
+        "P-BCA-01"
+      ],
+      "baseline_ineligible_in_top5": 4,
+      "explanations_complete": true,
+      "missing_information_examples": {}
+    },
+    {
+      "profile": "empty_profile",
+      "counts": {
+        "eligible": 1,
+        "unknown": 7,
+        "ineligible": 0
+      },
+      "proposed_top5": [
+        "P-BSCE-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-MCA-01",
+        "P-BTECH-01",
+        "P-BSCS-01",
+        "P-BCA-01",
+        "P-BSCE-01"
+      ],
+      "baseline_ineligible_in_top5": 0,
+      "explanations_complete": true,
+      "missing_information_examples": {
+        "P-BCA-01": [
+          "plus_two_subjects"
+        ],
+        "P-BCA-02": [
+          "plus_two_subjects"
+        ],
+        "P-BSCS-01": [
+          "plus_two_stream",
+          "plus_two_subjects"
+        ]
+      }
+    },
+    {
+      "profile": "science_low_marks",
+      "counts": {
+        "eligible": 5,
+        "unknown": 2,
+        "ineligible": 1
+      },
+      "proposed_top5": [
+        "P-BCA-01",
+        "P-BSCS-01",
+        "P-BSCE-01",
+        "P-BCA-02",
+        "P-BCOM-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-BTECH-01",
+        "P-BSCS-01",
+        "P-MCA-01",
+        "P-BCA-01",
+        "P-BSCE-01"
+      ],
+      "baseline_ineligible_in_top5": 0,
+      "explanations_complete": true,
+      "missing_information_examples": {
+        "P-BTECH-01": [
+          "entrance_exams.KEAM"
+        ],
+        "P-MCA-01": [
+          "completed_degree"
+        ]
+      }
+    },
+    {
+      "profile": "pg_applicant",
+      "counts": {
+        "eligible": 1,
+        "unknown": 7,
+        "ineligible": 0
+      },
+      "proposed_top5": [
+        "P-BSCE-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-MCA-01",
+        "P-BCA-01",
+        "P-IMCA-01",
+        "P-BCA-02",
+        "P-BSCS-01"
+      ],
+      "baseline_ineligible_in_top5": 0,
+      "explanations_complete": true,
+      "missing_information_examples": {
+        "P-BCA-01": [
+          "plus_two_subjects"
+        ],
+        "P-BCA-02": [
+          "plus_two_subjects"
+        ],
+        "P-BSCS-01": [
+          "plus_two_stream",
+          "plus_two_subjects"
+        ]
+      }
+    },
+    {
+      "profile": "science_with_keam",
+      "counts": {
+        "eligible": 6,
+        "unknown": 2,
+        "ineligible": 0
+      },
+      "proposed_top5": [
+        "P-BTECH-01",
+        "P-BCA-01",
+        "P-BSCS-01",
+        "P-BSCE-01",
+        "P-BCA-02"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-MCA-01",
+        "P-BSCS-01",
+        "P-BTECH-01",
+        "P-BCA-01",
+        "P-BSCE-01"
+      ],
+      "baseline_ineligible_in_top5": 0,
+      "explanations_complete": true,
+      "missing_information_examples": {
+        "P-IMCA-01": [
+          "plus_two_percent"
+        ],
+        "P-MCA-01": [
+          "completed_degree"
+        ]
+      }
+    },
+    {
+      "profile": "commerce_with_cs",
+      "counts": {
+        "eligible": 5,
+        "unknown": 1,
+        "ineligible": 2
+      },
+      "proposed_top5": [
+        "P-BCA-02",
+        "P-BCA-01",
+        "P-IMCA-01",
+        "P-BSCE-01",
+        "P-BCOM-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-IMCA-01",
+        "P-BCA-02",
+        "P-MCA-01",
+        "P-BSCS-01",
+        "P-BTECH-01"
+      ],
+      "baseline_ineligible_in_top5": 2,
+      "explanations_complete": true,
+      "missing_information_examples": {
+        "P-MCA-01": [
+          "completed_degree"
+        ]
+      }
+    },
+    {
+      "profile": "unknown_stream_with_subjects",
+      "counts": {
+        "eligible": 5,
+        "unknown": 3,
+        "ineligible": 0
+      },
+      "proposed_top5": [
+        "P-BCA-01",
+        "P-BSCE-01",
+        "P-BCOM-01",
+        "P-BCA-02",
+        "P-IMCA-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-BSCS-01",
+        "P-MCA-01",
+        "P-BTECH-01",
+        "P-BCA-01",
+        "P-BSCE-01"
+      ],
+      "baseline_ineligible_in_top5": 0,
+      "explanations_complete": true,
+      "missing_information_examples": {
+        "P-BSCS-01": [
+          "plus_two_stream"
+        ],
+        "P-BTECH-01": [
+          "entrance_exams.KEAM",
+          "plus_two_stream"
+        ],
+        "P-MCA-01": [
+          "completed_degree"
+        ]
+      }
+    },
+    {
+      "profile": "science_biology",
+      "counts": {
+        "eligible": 1,
+        "unknown": 0,
+        "ineligible": 7
+      },
+      "proposed_top5": [
+        "P-BSCE-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-BSCS-01",
+        "P-BTECH-01",
+        "P-MCA-01",
+        "P-BCOM-01",
+        "P-BSCE-01"
+      ],
+      "baseline_ineligible_in_top5": 4,
+      "explanations_complete": true,
+      "missing_information_examples": {}
+    },
+    {
+      "profile": "arts_economics",
+      "counts": {
+        "eligible": 2,
+        "unknown": 0,
+        "ineligible": 6
+      },
+      "proposed_top5": [
+        "P-BCOM-01",
+        "P-BSCE-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-BCOM-01",
+        "P-BSCS-01",
+        "P-MCA-01",
+        "P-BTECH-01",
+        "P-BCA-01"
+      ],
+      "baseline_ineligible_in_top5": 4,
+      "explanations_complete": true,
+      "missing_information_examples": {}
+    },
+    {
+      "profile": "science_tight_budget",
+      "counts": {
+        "eligible": 6,
+        "unknown": 1,
+        "ineligible": 1
+      },
+      "proposed_top5": [
+        "P-BCA-01",
+        "P-BSCS-01",
+        "P-BSCE-01",
+        "P-BCA-02",
+        "P-BCOM-01"
+      ],
+      "proposed_ineligible_in_top5": 0,
+      "proposed_unknown_in_top5": 0,
+      "baseline_top5": [
+        "P-MCA-01",
+        "P-BSCS-01",
+        "P-BTECH-01",
+        "P-BCA-01",
+        "P-BSCE-01"
+      ],
+      "baseline_ineligible_in_top5": 1,
+      "explanations_complete": true,
+      "missing_information_examples": {
+        "P-MCA-01": [
+          "completed_degree"
+        ]
+      }
+    }
+  ],
+  "known_gaps": [
+    "P-BCOM-01 encodes 'accountancy plus two more' as a flat required-any list, so it can mark an economics-only student eligible. The real rule is stricter.",
+    "Eligibility fields are Plus-Two-centric. For PG programmes such as MCA the subject rule should be evaluated against the completed degree, which this catalogue cannot express.",
+    "Keralite/non-Keralite nativity and reservation category rules are not encoded.",
+    "Subject matching is exact-string after normalisation. Board-specific subject names ('Accountancy' vs 'Book-Keeping and Accountancy') need a synonym table.",
+    "Some rules combine 'all of' and 'two of' conditions; the schema supports all-of and any-of but not 'pick two of', so P-BCOM-01 remains an approximation."
+  ]
+}
