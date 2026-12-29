@@ -14,6 +14,8 @@ reproducible experiments that back the technical decisions.
 | Document | What it is |
 |---|---|
 | [CORE.md](CORE.md) | Approved project abstract and scope |
+| [DESIGN.md](DESIGN.md) | Project visual system (palette, type, spacing and components) |
+| [R18 — website UI research](docs/research/R18-website-ui-and-screen-inventory.md) | Competitor interface evidence, sitemap, screen inventory, actions and responsive layouts |
 | [AGENTS.md](AGENTS.md) | Research, evidence, privacy and development rules |
 | [RESEARCH_PLAN.md](RESEARCH_PLAN.md) | Revised plan: work packages, evidence scale, decision rubric |
 | [docs/research/](docs/research/README.md) | Research index, source registry, decision log, MVP and roadmap |

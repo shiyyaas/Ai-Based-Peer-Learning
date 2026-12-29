@@ -4,6 +4,8 @@
 **Status:** Recommended revision for owner approval; no implementation or cloud resources created.  
 **Scope:** Revisit [R10](R10-architecture-and-stack.md) in light of the owner's Stitch design workflow and interest in Supabase/Firebase. Retain the research-backed recommendation methods, relational data model, minimal architecture and safety requirements.
 
+**Owner clarification:** Stitch is used manually to create design references only. There is no Stitch integration, API, dependency, or runtime component to validate in this application. The application stack recommendation is separate from the design tool.
+
 ## Executive summary
 
 **Recommended stack: React + TypeScript + Vite + Tailwind CSS, Python/FastAPI, Supabase PostgreSQL and Auth.** Use one Python backend with two independent recommendation modules, not microservices. Develop and test the web application locally; a hosted development database is appropriate for a lightweight laptop without reliable container virtualization. This is not a remote-build mandate.
@@ -27,7 +29,7 @@ Read CORE, AGENTS, the revised plan, R10/R11/R14, decision log, and research ind
 
 Google's [Stitch announcement](https://developers.googleblog.com/en/stitch-a-new-way-to-design-uis/) confirms frontend code export; its [2026 update](https://blog.google/innovation-and-ai/models-and-research/google-labs/stitch-ai-ui-design/) describes design iteration and handoff. Treat export as a design/code starting point, not finished React application logic. Actual formats and asset availability must be inspected per screen. The [Vite guide](https://vite.dev/guide/) lists a React TypeScript template; [Tailwind's Vite integration](https://tailwindcss.com/docs/installation/using-vite) compiles utility styles. Prefer one Tailwind version after inspecting exported code; do not copy incompatible config or CDN scripts blindly.
 
-The repository now also contains [DESIGN.md](../../DESIGN.md), whose semantic CSS tokens, Tailwind-style utilities and shadcn/ui primitives reinforce the React component approach. Treat it as the supplied visual direction; adapt Next-specific font instructions to Vite, and do not import unrelated µLearn features, branding claims or content into the project scope. Confirm relevant tokens/assets with the owner as the Stitch screens evolve.
+The updated [DESIGN.md](../../DESIGN.md) preserves the supplied visual palette, typography and semantic components with project-specific names. [R18](R18-website-ui-and-screen-inventory.md) defines proposed website screens and controls.
 
 ### Design-to-development workflow
 

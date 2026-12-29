@@ -84,7 +84,7 @@ Build reusable components using accessible shadcn/ui-style primitives and projec
 | Forms | Persistent labels, visible validation, helpful optional-field labels, consistent input spacing |
 | Feedback | Skeleton/loading, empty, no-result, success, error and retry states; avoid vague placeholder copy |
 
-Specific pages, page anatomy and functions will be specified in the separate UI research document. Keep this design system stable; do not add unrelated functionality.
+Specific pages, page anatomy and functions are proposed in [R18 — website UI research and screen inventory](docs/research/R18-website-ui-and-screen-inventory.md). Keep this design system stable; do not add unrelated functionality.
 
 ---
 

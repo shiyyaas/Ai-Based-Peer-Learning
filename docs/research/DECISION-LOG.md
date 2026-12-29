@@ -44,6 +44,15 @@ cost, risk, then the tie-breakers (fewer parts, fewer dependencies, reversible).
 
 See [R17](R17-tech-stack-stitch-supabase.md) for comparison, security boundaries and validation gates. Prior decisions stand as historical research until owner approval.
 
+## Proposed UI decisions (R18 — pending design approval)
+
+- D30: One responsive website with public landing/account pages, shared student shell and separate restricted admin workspace.
+- D31: Keep peer discovery, requests and accepted-only messages distinct. Keep college browse/recommendations distinct from programme eligibility and the ordered preference list.
+- D32: Use the adapted [DESIGN.md](../../DESIGN.md) visual system; Stitch supplies manual design references only. No integration or competitor branding.
+- D33: Comparison is optional and only if approved and verifiable data supports useful comparison. No expansion into unsupported features.
+
+See [R18](R18-website-ui-and-screen-inventory.md) for competitor evidence, proposed routes, actions, state variants and design sequence.
+
 ## Decisions deliberately left open
 
 | Question | Why open | What would settle it |

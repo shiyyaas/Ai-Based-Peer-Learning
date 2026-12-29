@@ -2,6 +2,8 @@
 
 **Status:** Complete as a design study. **Date:** 29 December 2026.
 
+**Interface follow-up:** [R18](R18-website-ui-and-screen-inventory.md) builds on this study with competitor screen/action evidence and a complete proposed responsive website page inventory. Follow [DESIGN.md](../../DESIGN.md) for visual tokens.
+
 ## Executive summary
 
 Explanations are not decoration. Two studies matter here:

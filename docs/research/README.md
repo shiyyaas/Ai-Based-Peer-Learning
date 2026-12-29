@@ -18,6 +18,7 @@ implementation-ready MVP definition.
 | How programme recommendation avoids wrong answers | [R06](R06-college-recommendation.md) |
 | How any of it will be evaluated honestly | [R07](R07-evaluation.md) |
 | What to build, in what order, with what stack | [MVP-AND-ROADMAP](MVP-AND-ROADMAP.md), [R10](R10-architecture-and-stack.md), [R17 — Stitch/Supabase follow-up](R17-tech-stack-stitch-supabase.md) |
+| What pages, controls and layouts the website needs | [R18](R18-website-ui-and-screen-inventory.md), [DESIGN.md](../../DESIGN.md) |
 | Why each technical choice was made and what was rejected | [DECISION-LOG](DECISION-LOG.md) |
 | Where every fact came from | [SOURCES](SOURCES.md) |
 
@@ -43,6 +44,7 @@ implementation-ready MVP definition.
 | R15 | Liquidity (in [R13 §R15](R13-differentiation-and-feasibility.md)) | Hypothesis | ~8–10 active users per subject cluster may be enough; unproven |
 | R16 | Data capacity (in [R12 §R16](R12-catalogue-maintenance.md)) | Estimate | 100–150 records, 13–22 h first pass, 5–9 h per annual refresh |
 | R17 | [Stitch-first technology stack review](R17-tech-stack-stitch-supabase.md) | Recommendation pending approval | React/Vite/Tailwind + FastAPI + Supabase PostgreSQL/Auth; preserves Python experiments |
+| R18 | [Website UI and screen inventory](R18-website-ui-and-screen-inventory.md) | Researched; designs pending | Competitor UI evidence, 22 core screen proposals + optional comparison, controls and responsive layouts |
 
 ## Experiments
 
