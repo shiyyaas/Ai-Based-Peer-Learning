@@ -1,7 +1,7 @@
 # Research plan — AI-Based Peer Learning and Higher Education Recommendation Platform
 
 **Status:** Revised after critical review; research work packages R00–R14 executed,
-R15–R16 defined. See the [research index](docs/research/README.md).
+R15–R16 defined; R17 stack follow-up researched. See the [research index](docs/research/README.md).
 **Version:** 2.0 — 29 December 2026. Supersedes v1.0 (same date).
 **Authority:** [CORE.md](CORE.md) and [AGENTS.md](AGENTS.md).
 **Review record:** [docs/research/R00-plan-review.md](docs/research/R00-plan-review.md).
@@ -60,6 +60,7 @@ evidence justifies it.
 | R14 | P2 | Is advanced ML justified? | Done: no, not now | [R14](docs/research/R14-advanced-ml.md) |
 | **R15** | P1 | Can an empty or small cohort produce useful matches (liquidity)? | Defined, not yet measured with real users | §6, R04 §7, R13 |
 | **R16** | P1 | How many programme records can the team verify and keep current? | Estimated from R05/R12 evidence | R05 §7, R12 |
+| **R17** | P1 | Which stack best supports Stitch-first web design and managed PostgreSQL/auth? | Documented recommendation pending owner approval | [R17](docs/research/R17-tech-stack-stitch-supabase.md) |
 
 ## 4. Method
 

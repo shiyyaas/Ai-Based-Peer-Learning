@@ -33,6 +33,17 @@ cost, risk, then the tie-breakers (fewer parts, fewer dependencies, reversible).
 | D24 | **Exposure caps and coverage metrics** are part of the matching feature | Pure score ranking | R04, R14, Jiang et al.: popularity concentration | Yes |
 | D25 | Evaluation ladder **S0–S4** with label-source labelling on every table | Report synthetic numbers as accuracy | R07 | Process decision |
 
+## Proposed stack revision (R17 — pending owner approval)
+
+| ID | Proposed decision | Changes | Rationale |
+|---|---|---|---|
+| D26 | React + TypeScript + Vite + Tailwind, using Stitch exports as design references | Revises D13/D14 frontend only | Owner's design-first workflow; accepts separate frontend build |
+| D27 | Supabase PostgreSQL + Auth; FastAPI remains the application API | Revises D13 auth and hosting; retains relational DB | Managed identity, relational integrity, reduced maintenance; browser receives only publishable credentials |
+| D28 | SQLAlchemy/psycopg access and versioned SQL migrations; no duplicate Alembic migration source | Revises D13 migration ownership | Preserve constraints, grants, RLS and provenance in one migration history |
+| D29 | Local frontend/backend with hosted development Supabase, optional CI | Refines R10 setup | Avoid requiring Docker on the owner's laptop; no remote-only build requirement |
+
+See [R17](R17-tech-stack-stitch-supabase.md) for comparison, security boundaries and validation gates. Prior decisions stand as historical research until owner approval.
+
 ## Decisions deliberately left open
 
 | Question | Why open | What would settle it |

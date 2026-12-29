@@ -4,6 +4,8 @@
 Everything here is derived from the studies in this folder; the reasoning is in
 the [decision log](DECISION-LOG.md).
 
+**Technology follow-up:** [R17](R17-tech-stack-stitch-supabase.md) proposes a Stitch-first React frontend, FastAPI and Supabase PostgreSQL/Auth. If approved, validate mock UI before backend integration and adapt the foundation phase accordingly. The functional scope and recommendation algorithms are unchanged.
+
 ## 1. The MVP in one paragraph
 
 A Kerala-focused web application where a student keeps one profile (subjects they

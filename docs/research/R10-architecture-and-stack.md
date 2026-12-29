@@ -2,6 +2,8 @@
 
 **Status:** Complete as a recommendation; nothing built yet. **Date:** 29 December 2026.
 
+**Follow-up:** [R17 — Stitch-first technology stack review](R17-tech-stack-stitch-supabase.md) recommends React/Vite/Tailwind and Supabase Auth + PostgreSQL, pending owner approval. The original R10 recommendation below is preserved as historical evidence.
+
 ## Executive summary
 
 The system is a small, data-heavy web application with two scoring modules that

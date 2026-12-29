@@ -16,9 +16,10 @@ reproducible experiments that back the technical decisions.
 | [CORE.md](CORE.md) | Approved project abstract and scope |
 | [AGENTS.md](AGENTS.md) | Research, evidence, privacy and development rules |
 | [RESEARCH_PLAN.md](RESEARCH_PLAN.md) | Revised plan: work packages, evidence scale, decision rubric |
-| [docs/research/](docs/research/README.md) | Research index: 15 studies, source registry, decision log, MVP and roadmap |
+| [docs/research/](docs/research/README.md) | Research index, source registry, decision log, MVP and roadmap |
 | [docs/research/MVP-AND-ROADMAP.md](docs/research/MVP-AND-ROADMAP.md) | What to build, user stories, phases, uncertainties |
 | [docs/research/DECISION-LOG.md](docs/research/DECISION-LOG.md) | Every technical decision and what was rejected |
+| [R17: technology stack review](docs/research/R17-tech-stack-stitch-supabase.md) | Stitch-first React/Vite/Tailwind + FastAPI + Supabase proposal |
 
 ## Experiments
 
@@ -63,5 +64,4 @@ institutions and fees. See the honesty note in
 
 ## Status
 
-Research phase complete (R00–R14), with R15 and R16 defined. Implementation has not
-started and requires owner approval of the MVP scope.
+Research phase complete (R00–R14), with R15 and R16 defined. R17 recommends a revised Stitch-first stack pending owner approval. Implementation has not started.
