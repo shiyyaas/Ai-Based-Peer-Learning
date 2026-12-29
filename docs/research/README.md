@@ -4,9 +4,7 @@
 **Authority:** [CORE.md](../../CORE.md), [AGENTS.md](../../AGENTS.md),
 [RESEARCH_PLAN.md](../../RESEARCH_PLAN.md) (v2, revised after review).
 
-This folder holds the complete research phase: fourteen work packages, two
-reproducible experiments, a central source registry, a decision log and an
-implementation-ready MVP definition.
+This folder holds the initial research phase, follow-up studies, two reproducible experiments, a central source registry, a decision log and a proposed MVP definition.
 
 ## Start here
 
@@ -18,7 +16,7 @@ implementation-ready MVP definition.
 | How programme recommendation avoids wrong answers | [R06](R06-college-recommendation.md) |
 | How any of it will be evaluated honestly | [R07](R07-evaluation.md) |
 | What to build, in what order, with what stack | [MVP-AND-ROADMAP](MVP-AND-ROADMAP.md), [R10](R10-architecture-and-stack.md), [R17 — Stitch/Supabase follow-up](R17-tech-stack-stitch-supabase.md) |
-| What pages, controls and layouts the website needs | [R18](R18-website-ui-and-screen-inventory.md), [DESIGN.md](../../DESIGN.md) |
+| What pages, controls and layouts the website needs | [R18](R18-website-ui-and-screen-inventory.md), [screen index](R18-website-ui-and-screen-inventory.md#screen-index), [DESIGN.md](../../DESIGN.md) |
 | Why each technical choice was made and what was rejected | [DECISION-LOG](DECISION-LOG.md) |
 | Where every fact came from | [SOURCES](SOURCES.md) |
 

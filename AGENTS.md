@@ -20,6 +20,13 @@ Before starting any research task, search the repository for related terms and r
 
 Apply this policy across peer discovery, student matching, collaborative learning, higher-education recommendations, datasets, AI/ML methods, frontend design, backend architecture, testing, and deployment.
 
+## Documentation and GitHub delivery (required)
+
+- Format all research reports, design specifications, plans, and decision documents for comfortable reading in GitHub's rendered Markdown. Use descriptive headings, short paragraphs, clear lists, compact comparison tables, and a linked contents or section index when a document is long.
+- Give complex screens, workflows, experiments, and findings their own subsections instead of cramming essential details into very wide tables. Include sources, limitations, and clear distinctions between verified findings and proposals.
+- Keep the central research index current and link related documents. Check Markdown structure, internal links, and source references before reporting completion.
+- Commit and push every completed, relevant project artifact, including research notes, plans, design documentation, supporting evidence, and code, to GitHub. Do not leave requested deliverables only in chat or local files. Do not commit credentials, private student information, unlicensed assets, or unrelated files.
+
 ## Development, testing, and deployment
 
 - Development, builds, and testing may run locally. GitHub Actions may be used for automated validation or deployment when useful; remote-only builds are not required.
