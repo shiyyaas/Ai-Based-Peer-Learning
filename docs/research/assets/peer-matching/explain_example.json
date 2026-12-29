@@ -1,0 +1,114 @@
+{
+  "student": {
+    "student_id": "S0012",
+    "year": 1,
+    "teaches": [
+      "Data Structures"
+    ],
+    "teach_level": {
+      "Data Structures": "intermediate"
+    },
+    "learns": [
+      "Taxation"
+    ],
+    "learn_level": {
+      "Taxation": "intermediate"
+    },
+    "availability": [
+      "mon_eve",
+      "wed_eve"
+    ],
+    "mode": "online",
+    "language": "mixed",
+    "profile_completeness": "complete"
+  },
+  "top_matches": [
+    {
+      "candidate": "S0217",
+      "score": 0.9635,
+      "you_to_them": {
+        "score": 0.9625,
+        "subjects_covered": [
+          "Taxation"
+        ],
+        "level_fit": 0.85,
+        "availability_overlap": 1.0,
+        "mode_compatible": true,
+        "language_compatible": true
+      },
+      "them_to_you": {
+        "score": 0.9625,
+        "subjects_covered": [
+          "Data Structures"
+        ],
+        "level_fit": 0.85,
+        "availability_overlap": 1.0,
+        "mode_compatible": true,
+        "language_compatible": true
+      }
+    },
+    {
+      "candidate": "S0031",
+      "score": 0.002,
+      "you_to_them": {
+        "score": 0.6625,
+        "subjects_covered": [
+          "Taxation"
+        ],
+        "level_fit": 0.45,
+        "availability_overlap": 0.0,
+        "mode_compatible": true,
+        "language_compatible": true
+      },
+      "them_to_you": {
+        "score": 0.0,
+        "reason": "no subject the candidate teaches"
+      }
+    },
+    {
+      "candidate": "S0040",
+      "score": 0.002,
+      "you_to_them": {
+        "score": 0.0,
+        "reason": "no subject the candidate teaches"
+      },
+      "them_to_you": {
+        "score": 0.6125,
+        "subjects_covered": [
+          "Data Structures"
+        ],
+        "level_fit": 0.45,
+        "availability_overlap": 0.0,
+        "mode_compatible": false,
+        "language_compatible": true
+      }
+    }
+  ],
+  "blocked_examples": [
+    {
+      "candidate": "S0000",
+      "score": 0.0,
+      "you_to_them": {
+        "score": 0.0,
+        "reason": "no subject the candidate teaches"
+      },
+      "them_to_you": {
+        "score": 0.0,
+        "reason": "no subject the candidate teaches"
+      }
+    },
+    {
+      "candidate": "S0001",
+      "score": 0.0,
+      "you_to_them": {
+        "score": 0.0,
+        "reason": "no subject the candidate teaches"
+      },
+      "them_to_you": {
+        "score": 0.0,
+        "reason": "no subject the candidate teaches"
+      }
+    }
+  ],
+  "how_to_read": "score = harmonic mean of the two one-way scores. A pair scores 0 when neither side has a subject the other wants to learn."
+}

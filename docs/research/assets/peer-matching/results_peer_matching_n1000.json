@@ -1,0 +1,479 @@
+{
+  "meta": {
+    "cohort_size": 1000,
+    "k": 5,
+    "synthetic": true,
+    "note": "Labels are simulated. Comparisons are relative, not real accuracy.",
+    "profile_mix": {
+      "new": 129,
+      "sparse": 202,
+      "complete": 669
+    },
+    "base_rate_mutual_acceptance": 0.086
+  },
+  "overall": {
+    "random": {
+      "precision_at_k_mine": 0.2692,
+      "precision_at_k_mutual": 0.0828,
+      "precision_mutual_ci95": [
+        0.0,
+        0.4
+      ],
+      "pair_utility_at_k": 0.2752,
+      "ndcg_pair_at_k": 0.4262,
+      "mutual_at_k": 0.006,
+      "no_match_rate": 0.0,
+      "coverage": 0.991,
+      "new_user_visibility": 0.9845,
+      "seconds_total": 0.251,
+      "ms_per_query": 0.25,
+      "queries": 1000
+    },
+    "subject_overlap_count": {
+      "precision_at_k_mine": 0.5014,
+      "precision_at_k_mutual": 0.1562,
+      "precision_mutual_ci95": [
+        0.0,
+        0.6
+      ],
+      "pair_utility_at_k": 0.3968,
+      "ndcg_pair_at_k": 0.6223,
+      "mutual_at_k": 0.0052,
+      "no_match_rate": 0.0,
+      "coverage": 0.304,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.415,
+      "ms_per_query": 0.41,
+      "queries": 1000
+    },
+    "jaccard_subjects": {
+      "precision_at_k_mine": 0.3332,
+      "precision_at_k_mutual": 0.1358,
+      "precision_mutual_ci95": [
+        0.0,
+        0.6
+      ],
+      "pair_utility_at_k": 0.3437,
+      "ndcg_pair_at_k": 0.5283,
+      "mutual_at_k": 0.5696,
+      "no_match_rate": 0.0,
+      "coverage": 0.881,
+      "new_user_visibility": 0.6047,
+      "seconds_total": 0.966,
+      "ms_per_query": 0.97,
+      "queries": 1000
+    },
+    "tfidf_cosine": {
+      "precision_at_k_mine": 0.314,
+      "precision_at_k_mutual": 0.1184,
+      "precision_mutual_ci95": [
+        0.0,
+        0.405
+      ],
+      "pair_utility_at_k": 0.3155,
+      "ndcg_pair_at_k": 0.4753,
+      "mutual_at_k": 0.7048,
+      "no_match_rate": 0.0,
+      "coverage": 0.99,
+      "new_user_visibility": 0.969,
+      "seconds_total": 19.187,
+      "ms_per_query": 19.19,
+      "queries": 1000
+    },
+    "weighted_rule_oneway": {
+      "precision_at_k_mine": 0.5872,
+      "precision_at_k_mutual": 0.2284,
+      "precision_mutual_ci95": [
+        0.0,
+        0.6
+      ],
+      "pair_utility_at_k": 0.4689,
+      "ndcg_pair_at_k": 0.73,
+      "mutual_at_k": 0.0196,
+      "no_match_rate": 0.0,
+      "coverage": 0.649,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.533,
+      "ms_per_query": 0.53,
+      "queries": 1000
+    },
+    "reciprocal_soft": {
+      "precision_at_k_mine": 0.5188,
+      "precision_at_k_mutual": 0.269,
+      "precision_mutual_ci95": [
+        0.0,
+        0.8
+      ],
+      "pair_utility_at_k": 0.5213,
+      "ndcg_pair_at_k": 0.8264,
+      "mutual_at_k": 0.4552,
+      "no_match_rate": 0.0,
+      "coverage": 0.758,
+      "new_user_visibility": 0.0,
+      "seconds_total": 1.0,
+      "ms_per_query": 1.0,
+      "queries": 1000
+    },
+    "reciprocal_strict_exchange": {
+      "precision_at_k_mine": 0.407,
+      "precision_at_k_mutual": 0.2012,
+      "precision_mutual_ci95": [
+        0.0,
+        0.8
+      ],
+      "pair_utility_at_k": 0.4088,
+      "ndcg_pair_at_k": 0.6364,
+      "mutual_at_k": 0.3068,
+      "no_match_rate": 0.0,
+      "coverage": 0.542,
+      "new_user_visibility": 0.0,
+      "seconds_total": 1.184,
+      "ms_per_query": 1.18,
+      "queries": 1000
+    },
+    "reciprocal_strict_reverse_coldstart": {
+      "precision_at_k_mine": 0.407,
+      "precision_at_k_mutual": 0.2012,
+      "precision_mutual_ci95": [
+        0.0,
+        0.8
+      ],
+      "pair_utility_at_k": 0.4088,
+      "ndcg_pair_at_k": 0.6364,
+      "mutual_at_k": 0.3068,
+      "no_match_rate": 0.0,
+      "coverage": 0.542,
+      "new_user_visibility": 0.0,
+      "seconds_total": 1.098,
+      "ms_per_query": 1.1,
+      "queries": 1000
+    },
+    "reciprocal_soft_exposure": {
+      "precision_at_k_mine": 0.5312,
+      "precision_at_k_mutual": 0.267,
+      "precision_mutual_ci95": [
+        0.0,
+        0.8
+      ],
+      "pair_utility_at_k": 0.5151,
+      "ndcg_pair_at_k": 0.8201,
+      "mutual_at_k": 0.3776,
+      "no_match_rate": 0.0,
+      "coverage": 0.753,
+      "new_user_visibility": 0.0465,
+      "seconds_total": 1.309,
+      "ms_per_query": 1.31,
+      "queries": 1000
+    }
+  },
+  "cold_start_new_users": {
+    "random": {
+      "precision_at_k_mine": 0.1783,
+      "precision_at_k_mutual": 0.0202,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.1431,
+      "ndcg_pair_at_k": 0.394,
+      "mutual_at_k": 0.0,
+      "no_match_rate": 0.0,
+      "coverage": 0.474,
+      "new_user_visibility": 0.4729,
+      "seconds_total": 0.031,
+      "ms_per_query": 0.24,
+      "queries": 129
+    },
+    "subject_overlap_count": {
+      "precision_at_k_mine": 0.4605,
+      "precision_at_k_mutual": 0.0574,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.2753,
+      "ndcg_pair_at_k": 0.7543,
+      "mutual_at_k": 0.0,
+      "no_match_rate": 0.0,
+      "coverage": 0.086,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.055,
+      "ms_per_query": 0.43,
+      "queries": 129
+    },
+    "jaccard_subjects": {
+      "precision_at_k_mine": 0.1612,
+      "precision_at_k_mutual": 0.0186,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.1298,
+      "ndcg_pair_at_k": 0.3636,
+      "mutual_at_k": 0.2698,
+      "no_match_rate": 0.0,
+      "coverage": 0.159,
+      "new_user_visibility": 0.5814,
+      "seconds_total": 0.115,
+      "ms_per_query": 0.89,
+      "queries": 129
+    },
+    "tfidf_cosine": {
+      "precision_at_k_mine": 0.1225,
+      "precision_at_k_mutual": 0.0109,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.1044,
+      "ndcg_pair_at_k": 0.2785,
+      "mutual_at_k": 0.4496,
+      "no_match_rate": 0.0,
+      "coverage": 0.307,
+      "new_user_visibility": 0.8915,
+      "seconds_total": 2.596,
+      "ms_per_query": 20.12,
+      "queries": 129
+    },
+    "weighted_rule_oneway": {
+      "precision_at_k_mine": 0.493,
+      "precision_at_k_mutual": 0.0512,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.2849,
+      "ndcg_pair_at_k": 0.7865,
+      "mutual_at_k": 0.0,
+      "no_match_rate": 0.0,
+      "coverage": 0.231,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.068,
+      "ms_per_query": 0.53,
+      "queries": 129
+    },
+    "reciprocal_soft": {
+      "precision_at_k_mine": 0.493,
+      "precision_at_k_mutual": 0.0512,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.2849,
+      "ndcg_pair_at_k": 0.7865,
+      "mutual_at_k": 0.0,
+      "no_match_rate": 0.0,
+      "coverage": 0.231,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.108,
+      "ms_per_query": 0.84,
+      "queries": 129
+    },
+    "reciprocal_strict_exchange": {
+      "precision_at_k_mine": 0.231,
+      "precision_at_k_mutual": 0.0171,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.163,
+      "ndcg_pair_at_k": 0.4585,
+      "mutual_at_k": 0.0,
+      "no_match_rate": 0.0,
+      "coverage": 0.005,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.034,
+      "ms_per_query": 0.27,
+      "queries": 129
+    },
+    "reciprocal_strict_reverse_coldstart": {
+      "precision_at_k_mine": 0.231,
+      "precision_at_k_mutual": 0.0171,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.163,
+      "ndcg_pair_at_k": 0.4585,
+      "mutual_at_k": 0.0,
+      "no_match_rate": 0.0,
+      "coverage": 0.005,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.05,
+      "ms_per_query": 0.39,
+      "queries": 129
+    },
+    "reciprocal_soft_exposure": {
+      "precision_at_k_mine": 0.4868,
+      "precision_at_k_mutual": 0.0496,
+      "precision_mutual_ci95": [
+        0.0,
+        0.2
+      ],
+      "pair_utility_at_k": 0.283,
+      "ndcg_pair_at_k": 0.7829,
+      "mutual_at_k": 0.0,
+      "no_match_rate": 0.0,
+      "coverage": 0.223,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.147,
+      "ms_per_query": 1.14,
+      "queries": 129
+    }
+  },
+  "sparse_profiles": {
+    "random": {
+      "precision_at_k_mine": 0.2842,
+      "precision_at_k_mutual": 0.0723,
+      "precision_mutual_ci95": [
+        0.0,
+        0.395
+      ],
+      "pair_utility_at_k": 0.2684,
+      "ndcg_pair_at_k": 0.4136,
+      "mutual_at_k": 0.004,
+      "no_match_rate": 0.0,
+      "coverage": 0.642,
+      "new_user_visibility": 0.6279,
+      "seconds_total": 0.048,
+      "ms_per_query": 0.24,
+      "queries": 202
+    },
+    "subject_overlap_count": {
+      "precision_at_k_mine": 0.5772,
+      "precision_at_k_mutual": 0.1564,
+      "precision_mutual_ci95": [
+        0.0,
+        0.4
+      ],
+      "pair_utility_at_k": 0.4152,
+      "ndcg_pair_at_k": 0.6465,
+      "mutual_at_k": 0.0,
+      "no_match_rate": 0.0,
+      "coverage": 0.087,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.084,
+      "ms_per_query": 0.42,
+      "queries": 202
+    },
+    "jaccard_subjects": {
+      "precision_at_k_mine": 0.3129,
+      "precision_at_k_mutual": 0.1059,
+      "precision_mutual_ci95": [
+        0.0,
+        0.4
+      ],
+      "pair_utility_at_k": 0.286,
+      "ndcg_pair_at_k": 0.4438,
+      "mutual_at_k": 0.105,
+      "no_match_rate": 0.0,
+      "coverage": 0.388,
+      "new_user_visibility": 0.5426,
+      "seconds_total": 0.189,
+      "ms_per_query": 0.94,
+      "queries": 202
+    },
+    "tfidf_cosine": {
+      "precision_at_k_mine": 0.3188,
+      "precision_at_k_mutual": 0.101,
+      "precision_mutual_ci95": [
+        0.0,
+        0.4
+      ],
+      "pair_utility_at_k": 0.2926,
+      "ndcg_pair_at_k": 0.4479,
+      "mutual_at_k": 0.295,
+      "no_match_rate": 0.0,
+      "coverage": 0.589,
+      "new_user_visibility": 0.6512,
+      "seconds_total": 3.962,
+      "ms_per_query": 19.61,
+      "queries": 202
+    },
+    "weighted_rule_oneway": {
+      "precision_at_k_mine": 0.698,
+      "precision_at_k_mutual": 0.2644,
+      "precision_mutual_ci95": [
+        0.0,
+        0.6
+      ],
+      "pair_utility_at_k": 0.5156,
+      "ndcg_pair_at_k": 0.8088,
+      "mutual_at_k": 0.002,
+      "no_match_rate": 0.0,
+      "coverage": 0.445,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.111,
+      "ms_per_query": 0.55,
+      "queries": 202
+    },
+    "reciprocal_soft": {
+      "precision_at_k_mine": 0.6178,
+      "precision_at_k_mutual": 0.2762,
+      "precision_mutual_ci95": [
+        0.0,
+        0.8
+      ],
+      "pair_utility_at_k": 0.5274,
+      "ndcg_pair_at_k": 0.8302,
+      "mutual_at_k": 0.0792,
+      "no_match_rate": 0.0,
+      "coverage": 0.527,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.193,
+      "ms_per_query": 0.96,
+      "queries": 202
+    },
+    "reciprocal_strict_exchange": {
+      "precision_at_k_mine": 0.4178,
+      "precision_at_k_mutual": 0.1525,
+      "precision_mutual_ci95": [
+        0.0,
+        0.6
+      ],
+      "pair_utility_at_k": 0.3654,
+      "ndcg_pair_at_k": 0.5838,
+      "mutual_at_k": 0.0139,
+      "no_match_rate": 0.0,
+      "coverage": 0.17,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.252,
+      "ms_per_query": 1.25,
+      "queries": 202
+    },
+    "reciprocal_strict_reverse_coldstart": {
+      "precision_at_k_mine": 0.4178,
+      "precision_at_k_mutual": 0.1525,
+      "precision_mutual_ci95": [
+        0.0,
+        0.6
+      ],
+      "pair_utility_at_k": 0.3654,
+      "ndcg_pair_at_k": 0.5838,
+      "mutual_at_k": 0.0139,
+      "no_match_rate": 0.0,
+      "coverage": 0.17,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.194,
+      "ms_per_query": 0.96,
+      "queries": 202
+    },
+    "reciprocal_soft_exposure": {
+      "precision_at_k_mine": 0.6208,
+      "precision_at_k_mutual": 0.2614,
+      "precision_mutual_ci95": [
+        0.0,
+        0.8
+      ],
+      "pair_utility_at_k": 0.5174,
+      "ndcg_pair_at_k": 0.82,
+      "mutual_at_k": 0.097,
+      "no_match_rate": 0.0,
+      "coverage": 0.506,
+      "new_user_visibility": 0.0,
+      "seconds_total": 0.253,
+      "ms_per_query": 1.25,
+      "queries": 202
+    }
+  }
+}
