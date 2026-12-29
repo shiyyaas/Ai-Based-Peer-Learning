@@ -1,0 +1,241 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/plus-jakarta-sans';
+@theme {
+  --color-primary: #2966ff;
+  --color-primary-soft: #dde9ff;
+  --color-secondary: #ff8c67;
+  --color-tertiary: #00aab6;
+  --color-background: #f2f7ff;
+  --color-surface: #fdfeff;
+  --color-container: #e6eeff;
+  --color-ink: #162137;
+  --color-muted: #565f70;
+  --color-line: #d5ddec;
+  --color-inverse: #142958;
+  --color-success: #217b44;
+  --color-warning: #ab6c00;
+  --color-danger: #be423f;
+  --font-sans: 'Plus Jakarta Sans Variable', sans-serif;
+  --font-heading: 'Bricolage Grotesque Variable', sans-serif;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-md: 12px;
+  --text-sm: 13px;
+  --text-sm--line-height: 19px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+  --text-lg: 17px;
+  --text-lg--line-height: 26px;
+}
+@layer base {
+  body {
+    @apply bg-background text-ink text-base antialiased;
+    overflow-wrap: anywhere;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-bold;
+    letter-spacing: -0.25px;
+  }
+  h1 {
+    font-size: 26px;
+    line-height: 32px;
+  }
+  h2 {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  h3 {
+    font-size: 18px;
+    line-height: 24px;
+  }
+  p,
+  small {
+    @apply text-muted;
+  }
+  small {
+    @apply text-sm;
+  }
+  a,
+  button,
+  summary {
+    cursor: pointer;
+    transition:
+      background-color 120ms,
+      color 120ms;
+  }
+  a {
+    @apply text-primary font-semibold;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    @apply w-full min-w-0 rounded-md border border-line bg-background px-4 py-2.5 text-base text-ink font-normal;
+    min-height: 44px;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-primary);
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  textarea {
+    resize: vertical;
+  }
+  label {
+    @apply text-sm font-semibold;
+  }
+  select {
+    cursor: pointer;
+  }
+  dialog {
+    margin: auto;
+    max-width: calc(100% - 32px);
+    max-height: 90dvh;
+  }
+  dialog::backdrop {
+    background: rgb(22 33 55 / 0.42);
+  }
+  section[id] {
+    scroll-margin-top: 24px;
+  }
+}
+@layer components {
+  .panel {
+    @apply rounded-xl border border-line bg-surface p-5 md:p-6 flex flex-col gap-4 min-w-0;
+  }
+  .strong {
+    @apply border-2 border-ink;
+  }
+  .row {
+    @apply flex flex-wrap items-center gap-3;
+  }
+  .between {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  .stack {
+    @apply flex flex-col gap-6 min-w-0;
+  }
+  .two {
+    @apply grid grid-cols-1 md:grid-cols-2 gap-6;
+  }
+  .three {
+    @apply grid grid-cols-1 md:grid-cols-3 gap-4;
+  }
+  .rule {
+    @apply border-t border-line pt-4;
+  }
+  .soft {
+    @apply rounded-lg border border-line bg-background p-4;
+  }
+  .pill {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-line px-4 py-2 text-sm font-semibold text-ink bg-surface text-center hover:bg-primary-soft hover:no-underline;
+    min-height: 42px;
+  }
+  footer.bg-inverse a:not(.pill) {
+    @apply text-primary-soft hover:text-white;
+  }
+  .solid {
+    @apply bg-primary border-ink text-white hover:bg-inverse;
+  }
+  .navlink[aria-current='page'] {
+    @apply bg-primary-soft text-ink;
+  }
+  .pill.solid:hover {
+    @apply bg-inverse;
+  }
+  .pill.solid:disabled {
+    @apply bg-primary;
+  }
+  .panel.bg-primary-soft {
+    @apply bg-primary-soft;
+  }
+  .panel.strong {
+    @apply border-2 border-ink;
+  }
+  .tag.text-success {
+    @apply bg-success text-white;
+  }
+  .tag.text-danger {
+    @apply bg-danger text-white;
+  }
+  .tag.text-warning {
+    @apply bg-warning text-ink;
+  }
+  .panel .tag.bg-primary-soft {
+    @apply bg-primary-soft;
+  }
+  .panel .field input:focus-visible,
+  .panel select:focus-visible,
+  .panel textarea:focus-visible {
+    @apply border-primary;
+  }
+  .quiet {
+    @apply text-sm font-semibold text-ink underline underline-offset-2 hover:text-primary py-2;
+  }
+  .display {
+    @apply text-[28px] leading-[34px] md:text-[36px] md:leading-[42px] tracking-[-.5px];
+  }
+  .field {
+    @apply flex flex-col gap-1 min-w-0;
+  }
+  .outlined :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+    @apply border-2 border-ink bg-surface py-3;
+  }
+  .tag {
+    @apply inline-flex items-center self-start rounded-full bg-container text-ink font-semibold text-xs px-3 py-1;
+  }
+  .heading {
+    @apply font-sans font-semibold text-[18px] leading-6;
+  }
+  .navlink {
+    @apply flex items-center gap-4 text-muted px-4 py-3 rounded-md text-sm hover:bg-container hover:no-underline;
+  }
+  .navlink.active {
+    @apply bg-primary-soft text-ink;
+  }
+  .navlink.active svg {
+    @apply text-primary;
+  }
+  .auth {
+    @apply w-full max-w-md gap-6 md:p-8;
+  }
+  .auth .pill {
+    @apply py-3;
+  }
+  .banner {
+    @apply flex gap-2 items-start rounded-md border border-line bg-background p-3 text-sm;
+  }
+  .action {
+    @apply flex flex-col gap-4 items-start justify-between p-6 md:p-8;
+  }
+}
+@media (max-width: 480px) {
+  .pill {
+    padding-inline: 12px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .three,
+  .two {
+    gap: 16px;
+  }
+}

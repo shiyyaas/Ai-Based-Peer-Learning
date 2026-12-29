@@ -5,15 +5,16 @@ and (b) recommends higher-education programmes and institutions a student is
 eligible for. The project is scoped to Kerala, with Mahatma Gandhi University
 programmes and the KEAM professional-course route as the verified data sources.
 
-**No product code exists yet.** This repository currently contains the approved
-scope, the revised research plan, the completed research studies, and two
-reproducible experiments that back the technical decisions.
+The [CampusBridge frontend](frontend/README.md) implements the 22-screen
+browser demo with synthetic data. The research studies and reproducible
+experiments document the proposed production scope and recommendation methods.
 
 ## Documents
 
 | Document | What it is |
 |---|---|
 | [CORE.md](CORE.md) | Approved project abstract and scope |
+| [Frontend](frontend/README.md) | Local setup, mock accounts, routes, test commands and design handoff |
 | [DESIGN.md](DESIGN.md) | Project visual system (palette, type, spacing and components) |
 | [R18 — website UI research](docs/research/R18-website-ui-and-screen-inventory.md) | Competitor interface evidence, sitemap, screen inventory, actions and responsive layouts |
 | [AGENTS.md](AGENTS.md) | Research, evidence, privacy and development rules |
@@ -66,4 +67,5 @@ institutions and fees. See the honesty note in
 
 ## Status
 
-Research phase complete (R00–R14), with R15 and R16 defined. R17 recommends a revised Stitch-first stack pending owner approval. Implementation has not started.
+Research phase complete (R00–R14), with R15 and R16 defined. The browser demo
+implements the R17 frontend stack and the 22 core screens from R18.
