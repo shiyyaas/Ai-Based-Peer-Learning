@@ -29,7 +29,10 @@ export function match(me: Profile, peer: Profile) {
   return { teaches, learns, time, mutual, reasons, rank }
 }
 export const discoverable = (me: Profile, p: Profile) =>
-  p.visibility === visibility[0] || (p.visibility === visibility[1] && p.school === me.school)
+  p.visibility === visibility[0] ||
+  (p.visibility === visibility[1] &&
+    !!me.school.trim() &&
+    p.school.trim().toLowerCase() === me.school.trim().toLowerCase())
 export const live = (r: RecordEntry) => r.status === 'Verified'
 export const institution = (records: RecordEntry[], r: RecordEntry) =>
   records.find((i) => i.id === r.institution)

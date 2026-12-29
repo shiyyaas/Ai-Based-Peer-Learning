@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Plus, ArrowLeft } from 'lucide-react'
 import { Page } from '../layouts'
 import { Button, Go, Field, Select, SearchBox, Empty, Confirm, Modal, Tabs } from '../ui'
-import { client, useData, validateRecord } from '../services/client'
+import { client, useData, validateRecord, directory } from '../services/client'
 import {
   type RecordEntry,
   type Report,
@@ -17,24 +17,25 @@ import {
   qualifications,
   dateLabel,
 } from '../model'
-import { peers } from '../mock/fixtures'
+
 const catalogue = '/admin/catalogue',
   reports = '/admin/reports'
 const create = (k: Kind) => catalogue + '/new?kind=' + encodeURIComponent(k)
 const route = (r: RecordEntry) => catalogue + '/' + r.id
 const pending = (r: Report) => r.status === 'Pending' || r.status === 'In Review'
-const name = (r: Report) => peers.find((p) => p.id === r.peer)?.name
+const name = (r: Report) =>
+  directory(client.snapshot()).find((p) => p.id === r.peer)?.name ?? 'Deleted account'
 function StatusTag({ status }: { status: string }) {
   return (
     <span
       className={
         'tag ' +
         (status === 'Verified'
-          ? 'text-success'
+          ? 'tag-success'
           : status === 'Expired'
-            ? 'text-danger'
+            ? 'tag-danger'
             : status.includes('Pending')
-              ? 'text-warning'
+              ? 'tag-warning'
               : '')
       }
     >
@@ -91,7 +92,15 @@ export function AdminDashboard() {
       <div className="two">
         <section className="panel">
           <h2>Catalogue records requiring attention</h2>
-          <Link to={catalogue + '?status=Pending+Review'}>Review pending records</Link>
+          <Link
+            to={
+              catalogue +
+              '?status=Pending+Review&kind=' +
+              encodeURIComponent(queue.find((r) => r.status === 'Pending Review')?.kind ?? kinds[0])
+            }
+          >
+            Review pending records
+          </Link>
           {queue.slice(0, 3).map((r) => (
             <Link key={r.id} to={route(r)} className="soft between text-ink">
               <div className="field">
@@ -192,14 +201,18 @@ export function Catalogue() {
       compact
     >
       <div className="panel gap-5">
-        <Tabs
-          items={kinds}
-          value={kind}
-          onChange={(k) => setParams({ kind: k })}
-          label="Record type"
-        />
-        <div className="rule grid sm:grid-cols-2 lg:grid-cols-5 items-end gap-2">
-          <SearchBox label="Search records" value={query} set={search} />
+        <div className="between">
+          <Tabs
+            items={kinds}
+            value={kind}
+            onChange={(k) => setParams({ kind: k })}
+            label="Record type"
+          />
+          <div className="w-full xl:max-w-sm">
+            <SearchBox label="Search records" value={query} set={search} />
+          </div>
+        </div>
+        <div className="rule grid sm:grid-cols-2 lg:grid-cols-4 items-end gap-3">
           <Select
             label="District"
             options={districts}
@@ -655,7 +668,7 @@ export function Moderation() {
     [params, set] = useSearchParams(),
     [query, search] = useState(''),
     [category, filter] = useState('')
-  const tab = params.get('tab') || tabs[0]
+  const tab = tabs.includes(params.get('tab') ?? '') ? params.get('tab')! : tabs[0]
   const group = (t: string) =>
     data.reports.filter((r) => (t === tabs[0] ? pending(r) : r.status === t))
   const labels = tabs.map((t) => t + ' (' + group(t).length + ')')

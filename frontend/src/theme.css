@@ -170,15 +170,6 @@
   .panel.strong {
     @apply border-2 border-ink;
   }
-  .tag.text-success {
-    @apply bg-success text-white;
-  }
-  .tag.text-danger {
-    @apply bg-danger text-white;
-  }
-  .tag.text-warning {
-    @apply bg-warning text-ink;
-  }
   .panel .tag.bg-primary-soft {
     @apply bg-primary-soft;
   }
@@ -200,7 +191,19 @@
     @apply border-2 border-ink bg-surface py-3;
   }
   .tag {
-    @apply inline-flex items-center self-start rounded-full bg-container text-ink font-semibold text-xs px-3 py-1;
+    @apply inline-flex items-center self-start shrink-0 whitespace-nowrap rounded-full bg-container text-ink font-semibold text-xs px-3 py-1;
+  }
+  .tag.tag-success {
+    background-color: var(--color-success);
+    color: #ffffff;
+  }
+  .tag.tag-danger {
+    background-color: var(--color-danger);
+    color: #ffffff;
+  }
+  .tag.tag-warning {
+    background-color: var(--color-warning);
+    color: #0d0d0d;
   }
   .heading {
     @apply font-sans font-semibold text-[18px] leading-6;

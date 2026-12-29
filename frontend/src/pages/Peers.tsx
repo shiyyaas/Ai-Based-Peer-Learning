@@ -30,7 +30,7 @@ import {
   type Request,
 } from '../model'
 import { match, discoverable } from '../services/recommendations'
-import { sampleSubjects, peers } from '../mock/fixtures'
+import { sampleSubjects } from '../mock/fixtures'
 function RequestActions({ request: r }: { request: Request }) {
   return (
     <div className="row gap-2">
@@ -61,7 +61,7 @@ export function Dashboard() {
     (r) =>
       r.status === 'Pending' && r.sender === 'peer' && visible(data).some((p) => p.id === r.peer),
   )
-  const peer = peers.find((p) => p.id === request?.peer)
+  const peer = visible(data).find((p) => p.id === request?.peer)
   const cards = [
     [
       Users,
@@ -197,9 +197,11 @@ function Connect({ peer, programme }: { peer: Profile; programme?: string }) {
     me = current(data)
   const [open, set] = useState(false)
   const result = match(me, peer)
+  if (!r && !discoverable(me, peer)) return <small>Profile is private</small>
   const subject =
     [result.teaches[0]?.name, result.learns[0]?.name].filter(Boolean).join(' ↔ ') ||
-    peer.subjects[0].name
+    peer.subjects[0]?.name ||
+    ''
   if (r?.status === 'Accepted')
     return (
       <Go primary to={'/app/messages?peer=' + peer.id}>
@@ -275,9 +277,10 @@ export function FindPeers() {
     [filters, set] = useState(initial),
     [applied, apply] = useState(initial)
   const change = (key: keyof typeof initial) => (v: string) => set({ ...filters, [key]: v })
-  const results = visible(data)
+  const candidates = visible(data).filter((p) => discoverable(me, p))
+  const results = candidates
     .filter((p) => {
-      if (!discoverable(me, p) || (programme && p.programme !== programme)) return false
+      if (programme && p.programme !== programme) return false
       const m = match(me, p)
       if (
         !programme &&
@@ -391,7 +394,7 @@ export function FindPeers() {
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
         {results.map((p) => {
           const m = match(me, p),
-            teach = m.teaches[0] ?? p.subjects[0],
+            teach = m.teaches[0] ?? p.subjects.find((s) => s.role === 'Can teach'),
             learn = m.learns[0] ?? p.subjects.find((s) => s.role === 'Want to learn')
           return (
             <article key={p.id} className="panel justify-between gap-6">
@@ -406,14 +409,16 @@ export function FindPeers() {
                   </div>
                 </div>
                 <div className="field">
-                  <span className="tag bg-primary-soft">
-                    Teaches: {teach.name} ({teach.level})
-                  </span>
-                  <span className="tag">Learns: {learn?.name}</span>
+                  {teach && (
+                    <span className="tag bg-primary-soft">
+                      Teaches: {teach.name} ({teach.level})
+                    </span>
+                  )}
+                  {learn && <span className="tag">Learns: {learn.name}</span>}
                 </div>
                 <small className="row gap-1">
                   <Clock size={16} className="text-primary" />
-                  {m.time ? 'Shared availability: ' + m.time : p.slot}
+                  {m.time ? 'Shared availability: ' + m.time : p.slot || 'Availability unknown'}
                 </small>
                 <p className="soft !p-2 text-sm">
                   {m.teaches.length || m.learns.length
@@ -523,7 +528,10 @@ export function PeerProfile() {
     programme = params.get('programme') || undefined
   return (
     <Page title="Peer profile" actions={<Safety peer={p} context="Peer Profile" />}>
-      <Link to="/app/peers" className="row text-sm">
+      <Link
+        to={programme ? '/app/peers?programme=' + programme : '/app/peers'}
+        className="row text-sm"
+      >
         <ArrowLeft size={16} />
         Back
       </Link>
@@ -622,7 +630,7 @@ export function Requests() {
         onChange={(s) => set({ tab: s === tabs[1] ? 'me' : 'peer' })}
       />
       {list.map((r) => {
-        const p = peers.find((p) => p.id === r.peer)!
+        const p = visible(data).find((p) => p.id === r.peer)!
         return (
           <article key={r.id} className="panel md:flex-row md:items-start">
             <Avatar person={p} />
@@ -633,11 +641,11 @@ export function Requests() {
                   className={
                     'tag ' +
                     (r.status === 'Accepted'
-                      ? 'text-success'
+                      ? 'tag-success'
                       : r.status === 'Pending'
-                        ? 'text-warning'
+                        ? 'tag-warning'
                         : r.status === 'Declined'
-                          ? 'text-danger'
+                          ? 'tag-danger'
                           : '')
                   }
                 >
@@ -674,6 +682,7 @@ export function Messages() {
   )
   const currentId = params.get('peer'),
     r = list.find((r) => r.peer === currentId) ?? (!currentId ? list[0] : undefined)
+  const peers = visible(data)
   const peer = peers.find((p) => p.id === r?.peer)
   const messages = data.messages.filter((m) => m.owner === data.session)
   const thread = messages.filter((m) => m.peer === peer?.id)

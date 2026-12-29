@@ -28,6 +28,15 @@ const base = '/app/education',
 const programme = (id: string) => base + '/programmes/' + id
 const school = (id: string) => base + '/institutions/' + id
 const districts = ['North West', 'Yorkshire', 'Greater London']
+const districtOptions = (records: RecordEntry[]) => [
+  ...new Set([
+    ...districts,
+    ...records
+      .filter((r) => r.kind === 'Institutions' && available(records, r))
+      .map((r) => r.location.split(',').at(-1)?.trim() ?? '')
+      .filter(Boolean),
+  ]),
+]
 const budgets = ['Up to £10,000 / year', 'Up to £20,000 / year', 'No budget cap']
 const sorts = ['Eligibility first', 'Alphabetical', 'Duration']
 const tabs = ['Recommended for you', 'Explore']
@@ -45,10 +54,10 @@ function Verdict({ status }: { status: string }) {
       className={
         'tag ' +
         (status === 'Eligible'
-          ? 'text-success'
+          ? 'tag-success'
           : status === 'Ineligible'
-            ? 'text-danger'
-            : 'text-warning')
+            ? 'tag-danger'
+            : 'tag-warning')
       }
     >
       {status}
@@ -177,7 +186,7 @@ export function Discovery() {
             />
           </div>
         </div>
-        <div className="rule grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2 items-end">
+        <div className="rule grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 items-end">
           <Select
             label="Study level"
             options={studyLevels}
@@ -187,14 +196,22 @@ export function Discovery() {
           />
           <Select
             label="Subject"
-            options={['Computer Science', 'Data Science', 'Mathematics', 'Software Engineering']}
+            options={[
+              ...new Set(
+                data.records
+                  .filter(
+                    (r) => r.kind === 'Programmes and Offerings' && available(data.records, r),
+                  )
+                  .flatMap((r) => r.subjects.split(',').map((s) => s.trim())),
+              ),
+            ]}
             empty="All subjects"
             value={filters.subject}
             set={change('subject')}
           />
           <Select
             label="District"
-            options={districts}
+            options={districtOptions(data.records)}
             empty="All districts"
             value={filters.district}
             set={change('district')}
@@ -213,28 +230,32 @@ export function Discovery() {
             value={filters.budget}
             set={change('budget')}
           />
-          <Button type="submit" primary>
-            {explore ? 'Apply filters' : 'Get recommendations'}
-          </Button>
         </div>
-        <div className="row">
-          {Object.values(applied)
-            .filter(Boolean)
-            .map((s) => (
-              <span key={s} className="tag">
-                {s}
-              </span>
-            ))}
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              set(initial)
-              apply(initial)
-            }}
-          >
-            Clear filters
-          </button>
+        <div className="between">
+          <div className="row">
+            {Object.values(applied)
+              .filter(Boolean)
+              .map((s) => (
+                <span key={s} className="tag">
+                  {s}
+                </span>
+              ))}
+          </div>
+          <div className="row">
+            <Button type="submit" primary className="whitespace-nowrap">
+              {explore ? 'Apply filters' : 'Get recommendations'}
+            </Button>
+            <button
+              type="button"
+              className="quiet whitespace-nowrap"
+              onClick={() => {
+                set(initial)
+                apply(initial)
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
         </div>
       </form>
       <Demo />
@@ -365,7 +386,7 @@ export function Qualifications() {
             {fields('level', 'Intended study level', studyLevels)}
             {text('course', 'Preferred courses & subjects')}
             {text('interest', 'Areas of interest')}
-            {fields('district', 'Preferred district', districts)}
+            {fields('district', 'Preferred district', districtOptions(data.records))}
             {fields('budget', 'Annual tuition budget', budgets)}
             {fields('type', 'Institution type', types)}
           </div>
@@ -692,7 +713,7 @@ export function Saved() {
           close={() => ask('')}
           action={() => {
             set(ids.filter((id) => id !== remove))
-            client.reorder(me.saved.filter((id) => id !== remove))
+            client.reorder(ids.filter((id) => id !== remove))
           }}
         />
       )}

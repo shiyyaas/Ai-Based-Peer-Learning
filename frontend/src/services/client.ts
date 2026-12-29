@@ -13,7 +13,7 @@ import {
 import { account, demoAcademic, demoPassword, peers, seed } from '../mock/fixtures'
 import { available, assess, discoverable } from './recommendations'
 const key = 'campusbridge.demo.1'
-type Snapshot = Data & { academic: Academic; notice: string; error: string }
+type Snapshot = Data & { academic: Academic; notice: string; error: string; signedOut?: boolean }
 type Credentials = { email: string; password: string }
 export interface Client {
   subscribe(listener: () => void): () => void
@@ -43,14 +43,42 @@ export function current(data: Snapshot) {
 export function connections(data: Snapshot) {
   return data.requests.filter((r) => r.owner === data.session)
 }
+export function directory(data: Snapshot): Profile[] {
+  return [
+    ...peers,
+    ...data.accounts
+      .filter((a) => a.role === 'student')
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        photo: a.photo,
+        school: a.school,
+        course: a.course,
+        year: a.year,
+        bio: a.bio,
+        subjects: a.subjects,
+        language: a.language,
+        slot: a.slot,
+        format: a.format,
+        visibility: a.visibility,
+        programme: a.programme,
+      })),
+  ]
+}
 export function visible(data: Snapshot) {
   const me = current(data)
-  return peers.filter(
+  return directory(data).filter(
     (p) =>
+      p.id !== me.id &&
+      !data.accounts.some((a) => a.id === p.id && a.blocked.includes(me.id)) &&
       !me.blocked.includes(p.id) &&
       !data.restricted.includes(p.id) &&
-      (discoverable(me, p) ||
-        connections(data).some((r) => r.peer === p.id && r.status === 'Accepted')),
+      ((p.subjects.length > 0 &&
+        !data.accounts.some((a) => a.id === p.id && !a.setup) &&
+        discoverable(me, p)) ||
+        connections(data).some(
+          (r) => r.peer === p.id && ['Accepted', 'Pending'].includes(r.status),
+        )),
   )
 }
 export function active(data: Snapshot, peer: string) {
@@ -115,7 +143,13 @@ function mockClient(): Client {
     error,
   }
   function publish(notice = '', error = '') {
-    state = { ...data, academic: academics.get(data.session) ?? emptyAcademic, notice, error }
+    state = {
+      ...data,
+      academic: academics.get(data.session) ?? emptyAcademic,
+      notice,
+      error,
+      signedOut: !data.session && (!!state.session || state.signedOut),
+    }
     listeners.forEach((fn) => fn())
   }
   function fail(message: string) {
@@ -137,6 +171,7 @@ function mockClient(): Client {
   const isAdmin = () => me()?.role === 'admin'
   const allowed = (id: string) => visible(state).some((p) => p.id === id)
   function session(a: Account) {
+    if (data.restricted.includes(a.id)) return fail('This demo account is restricted.')
     data.session = a.id
     return commit('')
   }
@@ -187,31 +222,40 @@ function mockClient(): Client {
     remove() {
       const id = data.session
       data.accounts = data.accounts.filter((a) => a.id !== id)
-      data.requests = data.requests.filter((r) => r.owner !== id)
-      data.messages = data.messages.filter((m) => m.owner !== id)
+      data.requests = data.requests.filter((r) => r.owner !== id && r.peer !== id)
+      data.messages = data.messages.filter((m) => m.owner !== id && m.peer !== id)
+      data.accounts = data.accounts.map((a) => ({
+        ...a,
+        blocked: a.blocked.filter((p) => p !== id),
+      }))
       passwords.delete(id)
       academics.delete(id)
       data.session = ''
       commit('Account deleted.')
     },
     request(peer, subject, text, programme) {
-      if (!allowed(peer) || active(state, peer))
+      if (
+        !allowed(peer) ||
+        active(state, peer) ||
+        !visible(state).some((p) => p.id === peer && discoverable(me(), p))
+      )
         return fail('This request is unavailable or already active.')
       if (!subject.trim() || !text.trim()) return fail('Enter a subject and a message.')
-      data.requests = [
-        {
-          id: crypto.randomUUID(),
-          peer,
-          owner: data.session,
-          subject,
-          text,
-          sender: 'me',
-          date: today(),
-          status: 'Pending',
-          programme,
-        },
-        ...data.requests,
-      ]
+      const invitation = {
+        id: crypto.randomUUID(),
+        peer,
+        owner: data.session,
+        subject,
+        text,
+        sender: 'me' as const,
+        date: today(),
+        status: 'Pending' as const,
+        programme,
+      }
+      data.requests = [invitation, ...data.requests]
+      if (data.accounts.some((a) => a.id === peer)) {
+        data.requests.unshift({ ...invitation, owner: peer, peer: data.session, sender: 'peer' })
+      }
       return commit('Request sent.')
     },
     respond(id, status) {
@@ -229,16 +273,17 @@ function mockClient(): Client {
     send(peer, text) {
       if (active(state, peer)?.status !== 'Accepted' || !allowed(peer) || !text.trim())
         return fail('An accepted connection is required.')
-      data.messages = [
-        ...data.messages,
-        {
-          peer,
-          text: text.trim(),
-          owner: data.session,
-          fromMe: true,
-          time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-        },
-      ]
+      const message = {
+        peer,
+        text: text.trim(),
+        owner: data.session,
+        fromMe: true,
+        time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+      }
+      data.messages = [...data.messages, message]
+      if (data.accounts.some((a) => a.id === peer)) {
+        data.messages.push({ ...message, owner: peer, peer: data.session, fromMe: false })
+      }
       return commit('')
     },
     block(peer, blocked) {

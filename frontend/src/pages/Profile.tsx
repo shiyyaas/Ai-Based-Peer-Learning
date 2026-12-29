@@ -15,9 +15,10 @@ import {
   validPassword,
   formValues,
 } from '../ui'
-import { client, current, connections, useData } from '../services/client'
+import { client, current, connections, useData, directory } from '../services/client'
 import { levels, slots, languages, formats, visibility, type Profile, type Subject } from '../model'
-import { sampleSubjects, peers } from '../mock/fixtures'
+import { sampleSubjects } from '../mock/fixtures'
+
 const roles = ['Can teach', 'Want to learn'] as const
 const years = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Postgraduate']
 function SubjectForm({ initial, save }: { initial?: Subject; save: (s: Subject) => void }) {
@@ -116,7 +117,10 @@ function Preferences({ p, change }: { p: Profile; change: (values: Partial<Profi
   )
 }
 function addSubject(list: Subject[], s: Subject) {
-  return [...list.filter((t) => t.name.toLowerCase() !== s.name.toLowerCase()), s]
+  return [
+    ...list.filter((t) => t.name.toLowerCase() !== s.name.toLowerCase() || t.role !== s.role),
+    s,
+  ]
 }
 export function Onboarding() {
   const me = current(useData()),
@@ -165,7 +169,7 @@ export function Onboarding() {
                     .map((s) => (
                       <button
                         className={'tag gap-2 py-2 ' + (i ? '' : 'bg-primary-soft')}
-                        key={s.name}
+                        key={s.role + s.name}
                         onClick={() => change({ subjects: p.subjects.filter((t) => t !== s) })}
                         aria-label={'Remove ' + s.name}
                       >
@@ -265,7 +269,7 @@ export function MyProfile() {
   const close = () => set('')
   const change = (values: Partial<Profile>) => edit({ ...draft, ...values })
   const save = (values: Partial<Profile>) => {
-    client.update(values)
+    client.update({ ...values, setup: (values.subjects ?? me.subjects).length > 0 })
     close()
   }
   return (
@@ -420,8 +424,8 @@ export function MyProfile() {
 }
 export function Settings() {
   const data = useData(),
-    me = current(data),
-    navigate = useNavigate()
+    me = current(data)
+
   const [remove, set] = useState(false),
     [error, issue] = useState('')
   function password(e: FormEvent<HTMLFormElement>) {
@@ -458,7 +462,6 @@ export function Settings() {
   }
   const logout = () => {
     client.logout()
-    navigate('/login')
   }
   return (
     <Page
@@ -540,7 +543,7 @@ export function Settings() {
           {me.blocked.length ? (
             me.blocked.map((id) => (
               <div className="between soft" key={id}>
-                {peers.find((p) => p.id === id)?.name}
+                {directory(data).find((p) => p.id === id)?.name}
                 <Button onClick={() => client.block(id, false)}>Unblock</Button>
               </div>
             ))
@@ -581,7 +584,6 @@ export function Settings() {
           close={() => set(false)}
           action={() => {
             client.remove()
-            navigate('/login')
           }}
         />
       )}

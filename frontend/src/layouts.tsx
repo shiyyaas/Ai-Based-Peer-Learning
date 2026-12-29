@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import {
   Menu,
   LayoutDashboard,
@@ -16,17 +16,28 @@ import {
   PanelLeftClose,
   X,
 } from 'lucide-react'
-import { client, current, connections, useData } from './services/client'
+import { client, current, connections, useData, visible } from './services/client'
 import { Avatar, Go } from './ui'
 function Brand({ admin = false, recovery = false }: { admin?: boolean; recovery?: boolean }) {
   return (
-    <Link to={admin ? '/admin' : '/'} className="row gap-2 text-ink hover:no-underline">
+    <Link
+      to={admin ? '/admin' : '/'}
+      className="flex flex-nowrap items-center gap-2 min-w-0 text-ink hover:no-underline"
+    >
       <span
         className={
-          'w-3.5 h-3.5 rounded-full border border-ink ' + (admin ? 'bg-inverse' : 'bg-primary')
+          'w-3.5 h-3.5 shrink-0 rounded-full border border-ink ' +
+          (admin ? 'bg-inverse' : 'bg-primary')
         }
       />
-      <h2>{recovery ? 'EduMatch' : 'CampusBridge' + (admin ? ' Admin' : '')}</h2>
+      <span className="flex flex-col leading-none min-w-0">
+        <h2 className="whitespace-nowrap leading-6">{recovery ? 'EduMatch' : 'CampusBridge'}</h2>
+        {admin && (
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Admin
+          </span>
+        )}
+      </span>
     </Link>
   )
 }
@@ -159,9 +170,15 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
     me = current(data)
   const [open, set] = useState(false),
     [collapsed, collapse] = useState(false)
-  const navigate = useNavigate(),
-    location = useLocation()
-  if (!me) return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  const location = useLocation()
+  if (!me)
+    return (
+      <Navigate
+        to="/login"
+        state={data.signedOut ? undefined : { from: location.pathname + location.search }}
+        replace
+      />
+    )
   if ((me.role === 'admin') !== admin) return <Navigate to={admin ? '/app' : '/admin'} replace />
   const pending = admin
     ? data.reports.filter((r) => ['Pending', 'In Review'].includes(r.status)).length
@@ -169,8 +186,7 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
         (r) =>
           r.sender === 'peer' &&
           r.status === 'Pending' &&
-          !me.blocked.includes(r.peer) &&
-          !data.restricted.includes(r.peer),
+          visible(data).some((p) => p.id === r.peer),
       ).length
   const links = admin
     ? [
@@ -190,7 +206,6 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
       ]
   const signOut = () => {
     client.logout()
-    navigate('/login')
   }
   const link = ([Icon, label, to]: [typeof Users, string, string]) => (
     <NavLink
@@ -295,8 +310,8 @@ export function Page({
   children: ReactNode
   compact?: boolean
 }) {
-  const me = current(useData()),
-    navigate = useNavigate()
+  const me = current(useData())
+
   return (
     <>
       <header className="bg-surface border-b border-line px-4 md:px-8 py-4">
@@ -320,7 +335,6 @@ export function Page({
                     className="quiet"
                     onClick={() => {
                       client.logout()
-                      navigate('/login')
                     }}
                   >
                     Sign out
