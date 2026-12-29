@@ -1,82 +1,104 @@
-# DESIGN.md — µLearn Foundation
+# DESIGN.md — Peer Learning & Higher Education Recommendation Platform
 
-## 1. Brand & Aesthetic Philosophy
-- **Identity:** Peer-led, community-driven learning ecosystem backed by Self-Determination Theory (Autonomy, Competence, Relatedness) [1.3.1].
-- **Visual Tone:** Energetic, approachable, and modern tech-community aesthetic. Balances crisp white surfaces and structured cards with vibrant blue-to-purple gradients ("Trusty") representing growth and collaboration [1.3.1, 2.2.2].
-- **Core Principles:**
-  1. **Token-Driven Styling:** Never hardcode hex values in components; always reference semantic CSS variables [2.2.2].
-  2. **Clear Hierarchy:** Pair expressive display typography for impact with clean geometric sans-serif for dense dashboard/roadmap readability [1.3.1, 2.2.2].
-  3. **Gamified Clarity:** Use distinct badges, progress indicators, and pill tags to highlight Karma points, Interest Groups (IGs), and learning milestones [1.1.5, 1.3.1, 1.3.6].
+This document defines the website's visual system. It is a reference for designing screens in Stitch and implementing the actual React frontend; Stitch is a design tool only, not an application dependency. The product name and logo may be decided separately.
+
+## 1. Visual philosophy
+
+- **Identity:** An approachable, modern academic platform for students to find learning peers and explore higher education opportunities.
+- **Visual tone:** Energetic and professional, balancing crisp white surfaces and structured cards with restrained blue-to-purple gradients.
+- **Token-driven styling:** Use semantic CSS variables consistently; do not hardcode colors inside individual UI components.
+- **Clear hierarchy:** Expressive headings paired with a clean geometric sans-serif for dense discovery, profile and catalogue views.
+- **Functional clarity:** Use badges and pill tags to identify subjects, learning intent, connection state, eligibility and data freshness. Avoid decorative gamification or invented metrics.
 
 ---
 
-## 2. Color System
+## 2. Color system
 
-Define all colors as root CSS variables (`globals.css` / theme tokens) [2.2.2]:
+Define the existing palette as root CSS variables in the frontend theme (`globals.css` or equivalent). Values are unchanged from the supplied visual reference; only token names and application-specific uses are adapted.
 
 | Token | Value | Usage |
 | :--- | :--- | :--- |
-| `--mulearn` | `#0961F5` | Primary brand blue, active states, primary CTAs, links [2.2.2] |
-| `--mulearn-trusty-blue` | `#2E85FE` | Gradient start stop, secondary highlights, interactive accents [2.2.2] |
-| `--mulearn-duke-purple` | `#AF2EE6` | Gradient end stop, badges, Interest Group accents [2.2.2] |
-| `--mulearn-trusty` | `linear-gradient(135deg, #2E85FE 0%, #AF2EE6 100%)` | Hero accents, featured cards, brand logo mark, highlight banners [1.2.9, 2.2.2] |
-| `--mulearn-whitish` | `#FEFEFE` | Primary page canvas, light card surfaces, inverse text [2.2.2] |
-| `--mulearn-blackish` | `#1A1A1A` | Primary headings, high-contrast body text, dark-mode canvas [2.2.2] |
-| `--mulearn-gray-600` | `#666771` | Navigation items, secondary descriptions, muted metadata [2.2.2] |
-| `--mulearn-greyish` | `#C4C4C4` | Subtle borders, dividers, disabled states [2.2.2] |
+| `--color-primary` | `#0961F5` | Primary blue, active states, primary actions and links |
+| `--color-accent-blue` | `#2E85FE` | Gradient start, secondary highlights |
+| `--color-accent-purple` | `#AF2EE6` | Gradient end, subject and intent accents |
+| `--gradient-accent` | `linear-gradient(135deg, #2E85FE 0%, #AF2EE6 100%)` | Select high-emphasis banners, featured elements |
+| `--color-surface` | `#FEFEFE` | Primary page canvas, card surfaces, inverse text |
+| `--color-text` | `#1A1A1A` | Main headings and high-contrast text |
+| `--color-muted` | `#666771` | Secondary descriptions, metadata and navigation |
+| `--color-border` | `#C4C4C4` | Borders, dividers and disabled states |
 
-### Color Rules
-- **Light Mode Default:** Use `--mulearn-whitish` (`#FEFEFE`) as the main background with subtle gray borders (`--mulearn-greyish`) [2.2.2].
-- **Gradient Restraint:** Reserve `--mulearn-trusty` for high-emphasis CTAs, key metrics, and active progress bars so the UI stays clean and readable [2.2.2].
+### Color rules
+
+- **Light mode default:** White canvas, subtle gray borders, strong text contrast.
+- **Gradient restraint:** Reserve the blue-purple gradient for high-emphasis features; most buttons and cards use flat colors.
+- Avoid relying on color alone. Provide text and icons for eligible, needs information, pending, accepted, expired and error states.
+- Keep the supplied palette; any additional semantic status or dark-mode tokens must be approved and contrast-tested.
 
 ---
 
 ## 3. Typography
 
-Load fonts via Google Fonts (`next/font/google` or standard `@import`) [2.2.2]:
+Use standard web font loading compatible with React/Vite. Prefer self-hosted, properly licensed fonts where practical; provide sensible fallbacks.
 
-| Role | Font Family | CSS Class / Token | Usage & Characteristics |
+| Role | Font family | Token/class | Usage |
 | :--- | :--- | :--- | :--- |
-| **Display & Headings** | `Bricolage Grotesque` | `font-display` | Page titles (`H1`), section headers (`H2–H3`), hero statements. Tight tracking, bold weights (`600–800`) [2.2.2]. |
-| **Body & UI** | `Plus Jakarta Sans` | `font-sans` | Paragraphs, navigation links, buttons, form inputs, card descriptions (`400`, `500`, `600`) [2.2.2]. |
-| **Special Display** | `Black Ops One` | `font-blackopsone` | Use sparingly for high-impact decorative callouts, manifesto headers, or event stamps [2.2.2]. |
+| Display and headings | Bricolage Grotesque | `font-display` | Page titles, section headings, key introductions; weights 600–800 |
+| Body and interface | Plus Jakarta Sans | `font-sans` | Paragraphs, navigation, buttons, forms, card data; weights 400–600 |
+| Special display | Black Ops One | `font-blackopsone` | Rare decorative display use only; never essential UI copy |
 
-### Type Scale Guidelines
-- **Hero Title (`H1`):** `2.5rem` – `3.75rem` (`40px–60px`), `font-display`, Bold (`700`), tight line-height (`1.1`).
-- **Section Heading (`H2`):** `1.875rem` – `2.25rem` (`30px–36px`), `font-display`, SemiBold/Bold (`600–700`).
-- **Card Title (`H3`):** `1.25rem` (`20px`), `font-display` or `font-sans`, SemiBold (`600`).
-- **Body Text:** `1rem` (`16px`), `font-sans`, Regular (`400`), line-height `1.6`, color `--mulearn-blackish` or `--mulearn-gray-600` [2.2.2].
+### Type scale
 
----
-
-## 4. Layout, Spacing & Elevation
-
-- **Container Width:** Max-width `1280px` (`max-w-7xl`), centered with responsive horizontal padding (`1rem` mobile, `2rem` desktop).
-- **Grid Structure:**
-  - Feature & Offering Grids: 3-column desktop (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3`) for items like Community, Mentors, Interest Groups, Roadmaps, Challenges, and Opportunities [1.3.1].
-  - Dashboard / App Views: Left sidebar navigation + fluid main workspace [1.2.10].
-- **Border Radius:**
-  - Cards & Containers: `12px` – `16px` (`rounded-xl` / `rounded-2xl`) for a friendly, modern feel.
-  - Buttons & Inputs: `8px` – `10px` (`rounded-lg`) or full pill (`rounded-full`) for primary hero CTAs and status tags.
-- **Elevation:** Prefer crisp `1px` borders (`--mulearn-greyish` at 40–60% opacity) with soft, diffused ambient shadows (`0 4px 20px rgba(9, 97, 245, 0.06)`) on hover rather than heavy drop shadows.
+- Hero H1: 2.5–3.75rem (40–60px), weight 700, line height 1.1; scale down on small screens.
+- Section H2: 1.875–2.25rem (30–36px), weight 600–700.
+- Card H3: 1.25rem (20px), weight 600.
+- Body: 1rem (16px), weight 400, line height 1.6.
+- Use comfortably readable smaller text only for secondary labels and metadata.
 
 ---
 
-## 5. Core Components
+## 4. Layout, spacing and elevation
 
-Built on `shadcn/ui` primitives extended with µLearn variants [2.2.2]:
-
-- **Primary Button:** Solid `--mulearn` (`#0961F5`) background, `--mulearn-whitish` text, medium font weight, subtle hover darken/lift [2.2.2].
-- **Accent / Hero CTA Button:** `--mulearn-trusty` gradient fill, white text, pill or `rounded-lg` shape [2.2.2].
-- **Secondary / Ghost Button:** Transparent background, `1px` `--mulearn-greyish` border, `--mulearn-blackish` text, hover tint in soft blue (`rgba(9, 97, 245, 0.08)`).
-- **Feature / IG Card:** `--mulearn-whitish` surface, subtle border, icon badge in soft blue or purple tint, `Bricolage Grotesque` title, concise 2-line description, and an inline action link [1.3.1, 2.2.2].
-- **Karma & Rank Badges:** Compact pills using `--mulearn-duke-purple` or `--mulearn-trusty-blue` with `10%` opacity background tint and solid brand text [1.3.6, 2.2.2].
-- **Navigation Bar:** Sticky top bar on `--mulearn-whitish` (with backdrop blur), µLearn wordmark on left, `--mulearn-gray-600` links (`About`, `Why µLearn?`, `Mentorship`, `Learning`, `Docs`), and primary `Get Started` button on right [1.3.1, 2.2.2].
+- **Container:** Max-width 1280px, centered, with 1rem mobile and 2rem desktop horizontal padding.
+- **Grid:** One column on phones, two on medium screens, three on wide screens where card content remains readable.
+- **Authenticated dashboard:** Left sidebar with a fluid main workspace on desktop; responsive compact navigation on small screens.
+- **Public website:** Sticky top navigation and a clean content hierarchy. Use a separate authenticated app shell.
+- **Card radius:** 12–16px. **Buttons and inputs:** 8–10px, with full-pill variants for selected hero actions or status tags.
+- **Elevation:** Crisp 1px borders with subtle ambient blue shadow (`0 4px 20px rgba(9, 97, 245, 0.06)`) on relevant hover surfaces, not heavy drop shadows.
+- Keep spacing, alignment and component proportions consistent. Do not fill sparse screens with irrelevant sections.
 
 ---
 
-## 6. Do's & Don'ts
-- **Do** use CSS variables (`bg-mulearn`, `text-mulearn-gray-600`, `font-display`) consistently across all views [2.2.2].
-- **Do** include clear empty states, progress bars, and peer-action CTAs (e.g., *"Join Community"*, *"Explore IGs"*, *"View Roadmaps"*) [1.3.1].
-- **Don't** overuse `Black Ops One` for body copy or standard UI headings [2.2.2].
-- **Don't** mix unapproved neon colors outside the `#0961F5` / `#2E85FE` / `#AF2EE6` brand spectrum [2.2.2].
+## 5. Core UI components
+
+Build reusable components using accessible shadcn/ui-style primitives and project semantic tokens. Do not depend on an external product's component implementation or branding.
+
+| Component | Visual and interaction guidance |
+| :--- | :--- |
+| Primary button | Solid primary blue, white text, medium weight, subtle hover; clear focus, loading and disabled states |
+| Accent/hero action | Blue-purple gradient, white text, rounded or pill shape; reserve for key actions |
+| Secondary button | Transparent or white surface, gray 1px border, dark text, subtle blue hover tint (`rgba(9, 97, 245, 0.08)`) |
+| Content card | White surface, subtle border, title, concise supporting details and a relevant action |
+| Subject/intent chip | Compact pill with a restrained blue or purple tint and readable text |
+| Status badge | Concise state label, optional icon and semantic styling; no color-only meaning |
+| Navigation | Sticky light surface, subtle backdrop blur where readable, project identity, clear links and active states |
+| Forms | Persistent labels, visible validation, helpful optional-field labels, consistent input spacing |
+| Feedback | Skeleton/loading, empty, no-result, success, error and retry states; avoid vague placeholder copy |
+
+Specific pages, page anatomy and functions will be specified in the separate UI research document. Keep this design system stable; do not add unrelated functionality.
+
+---
+
+## 6. Design rules
+
+- Do use consistent semantic tokens, typography, responsive grids and reusable components.
+- Do prioritize functional actions, accessible labels, keyboard focus, useful states and clear explanations.
+- Do keep the visual style clean and restrained; build original layouts for this project's workflows.
+- Do distinguish an eligible programme from a preference recommendation; show source and year where relevant.
+- Don't show fake match percentages, admission chances, invented fees, fake student ratings or misleading dashboard metrics.
+- Don't introduce gamification, social feeds, leaderboards or unsupported features.
+- Don't overuse decorative fonts, gradients or neon colors.
+- Don't copy another platform's logo, branding, marketing copy, exact layout or unrelated feature names.
+
+## 7. Handoff and quality checks
+
+Use Stitch to generate the visual designs manually, then use approved screens as design references. Keep the same theme and component language across screens. Placeholder data is acceptable for designs but must not be presented as verified data. Review at desktop and mobile widths; check text contrast, tap targets, keyboard focus, overflow and loading/error/empty states before implementation.
