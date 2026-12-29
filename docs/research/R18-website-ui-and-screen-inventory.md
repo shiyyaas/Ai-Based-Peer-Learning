@@ -457,6 +457,8 @@ Use empty states specific to the context: no matches, no incoming or sent reques
 
 ## 9. Design handoff order
 
+- [Batch 01 — Stitch Rapid prompt and prompting research](../design/STITCH-BATCH-01.md): landing, sign in, create account, recovery and student overview.
+
 The owner generates the web designs in Stitch manually. This is a sequencing recommendation, not a prompt or a request to integrate Stitch. Each batch uses approved design tokens; generate desktop and mobile variants where useful without making separate native app screens.
 
 | Batch | Screens | Why |
