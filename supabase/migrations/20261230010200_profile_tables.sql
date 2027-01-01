@@ -1,8 +1,12 @@
 -- CampusBridge 02: student profiles, academic background, learning preferences,
 -- blocks, and authentication-support tables.
 
+-- The link to auth.users is enforced by the application rather than a foreign
+-- key: deleting the auth user must not erase the profile, because the profile
+-- is anonymised and kept as the reference for moderation history and for
+-- messages the student already sent.
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
+  id uuid primary key,
   email text not null,
   display_name text not null check (char_length(trim(display_name)) between 1 and 80),
   role public.user_role not null default 'student',
@@ -132,10 +136,16 @@ create index refresh_tokens_profile_idx on public.refresh_tokens (profile_id);
 
 -- Development mailer sink. Production uses Supabase Auth email delivery; the
 -- local backend writes here and exposes /api/v1/dev/outbox when DEV_MODE=true.
+-- Outgoing mail. Rows are written in the same transaction as the action that
+-- caused them, so a mail can never be lost with a rolled-back request; delivery
+-- marks the row and a retry job picks up anything still unsent.
 create table public.email_outbox (
   id uuid primary key default gen_random_uuid(),
   recipient text not null,
   subject text not null,
   body text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  sent_at timestamptz,
+  attempts int not null default 0,
+  last_error text
 );

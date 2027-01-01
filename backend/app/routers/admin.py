@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime
+
 from fastapi import APIRouter, Depends, Query
 from psycopg import Cursor
+from psycopg.types.json import Jsonb
 from pydantic import model_validator
 
 from app.db import Principal
@@ -200,8 +203,8 @@ def reports(
                 "status": row["status"].replace("_", " ").title(),
                 "reportedStatus": row["reported_status"],
                 "history": [
-                    f"{action['at'].date().isoformat()} — {action['action'].title()} · "
-                    f"{action['notes']}"
+                    f"{_day(action.get('at'))} — {str(action.get('action') or '').title()} · "
+                    f"{action.get('notes') or ''}"
                     for action in row["actions"]
                 ],
             }
@@ -242,6 +245,15 @@ def users(
     }
 
 
+def _day(value: object) -> str:
+    """Moderation history arrives as jsonb, so timestamps are ISO strings."""
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value or "")[:10]
+
+
 @router.post("/users/{profile_id}/status")
 def set_status(
     profile_id: str,
@@ -256,7 +268,7 @@ def set_status(
     repo.set_user_status(cur, profile_id, payload.status)
     cur.execute("select public.record_audit(%s, 'user.status', 'profile', %s, null, %s)",
                 (principal.id, profile_id,
-                 {"status": payload.status, "reason": payload.reason}))
+                 Jsonb({"status": payload.status, "reason": payload.reason})))
     return {"message": f"Account marked {payload.status}."}
 
 

@@ -224,7 +224,10 @@ begin
        jsonb_build_object(
          'qualification', jsonb_build_array('higher_secondary'),
          'subjects_all', jsonb_build_array('Book-Keeping and Accountancy'),
-         'notes', 'The rule also requires any two of Commerce, Commercial Correspondence, Economics, Business Studies, Mathematics, Computer Science, Informatics Practice or Management. The two-of part is not yet modelled; a green verdict here means the accountancy condition is satisfied, not that the whole rule is.',
+         'notes', 'The rule also requires any two of Commerce, Commercial Correspondence, Economics, Business Studies, Mathematics, Computer Science, Informatics Practice or Management, or a 45% aggregate without them.',
+         'unmodelled', jsonb_build_array(
+            'any two of the listed optional subjects',
+            'the 45% aggregate alternative'),
          'min_marks_alternative', 45),
        'Admission to the B.Com Honours Degree Programmes shall be open only to candidates who have passed the Plus Two or equivalent examination recognized by this University with Book-Keeping and Accountancy and any two of the following subjects ... OR Have passed Plus Two ... with other subjects under Part III optional subjects provided they have secured 45% of the aggregate marks.',
        'Higher Secondary Certificate (10+2)', array['Book-Keeping and Accountancy'], null, '',
@@ -388,7 +391,10 @@ begin
           'Chemistry', 'Computer Science', 'Biotechnology', 'Biology')),
        'min_marks', 45,
        'exam', jsonb_build_object('name', 'KEAM'),
-       'notes', 'The 45% requirement applies to Physics, Chemistry and Mathematics put together, and the 17-year minimum age is also required. The checker compares overall marks and does not check age.'),
+       'notes', 'The 45% requirement applies to Physics, Chemistry and Mathematics put together, and the 17-year minimum age is also required.',
+       'unmodelled', jsonb_build_array(
+          'marks in Physics, Chemistry and Mathematics taken together',
+          'the 17-year minimum age')),
      'Candidates who have passed Higher Secondary Examination, Kerala, or Examinations recognized as equivalent thereto, with Physics and Mathematics as compulsory subjects and Chemistry as one of the optional subjects with atleast 45% marks put together in the above subjects are eligible for admission. ... Applicants should have completed 17 years of age as on the 31st December 2026.',
      'Higher Secondary Certificate (10+2)', array['Physics','Mathematics','Chemistry'], 45, 'KEAM',
      keam, timestamptz '2026-12-29 00:00:00+05:30', date '2026-05-01', date '2027-06-30')

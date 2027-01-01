@@ -94,13 +94,21 @@ class RateLimiter:
     is intentionally small so the swap is mechanical.
     """
 
+    # Idle keys are dropped once they would no longer block a request, so a
+    # flood of distinct client addresses cannot grow this map without bound.
+    SWEEP_EVERY = 1024
+
     def __init__(self) -> None:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()
+        self._checks = 0
 
     def check(self, key: str, limit: int, window_seconds: int) -> None:
         now = time.monotonic()
         with self._lock:
+            self._checks += 1
+            if self._checks % self.SWEEP_EVERY == 0:
+                self._sweep(now, window_seconds)
             bucket = self._hits[key]
             while bucket and bucket[0] < now - window_seconds:
                 bucket.popleft()
@@ -113,6 +121,15 @@ class RateLimiter:
                     {"retryAfterSeconds": retry},
                 )
             bucket.append(now)
+
+    def _sweep(self, now: float, window_seconds: int) -> None:
+        stale = [
+            key
+            for key, bucket in self._hits.items()
+            if not bucket or bucket[-1] < now - window_seconds
+        ]
+        for key in stale:
+            del self._hits[key]
 
     def reset(self) -> None:
         with self._lock:

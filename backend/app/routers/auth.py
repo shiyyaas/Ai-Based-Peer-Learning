@@ -35,9 +35,11 @@ from app.services.profile_service import academic_dto, account_dto
 
 
 def _token_response(cur: Cursor, service: Cursor, tokens: dict, profile_id: str) -> dict:
-    row = profile_repo.get_profile(service, profile_id)
+    row = profile_repo.get_profile(service, profile_id) if profile_id else None
     tokens["user"] = account_dto(row) if row else None
-    tokens["academic"] = academic_dto(profile_repo.get_academic(service, profile_id))
+    tokens["academic"] = (
+        academic_dto(profile_repo.get_academic(service, profile_id)) if profile_id else None
+    )
     return tokens
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -114,14 +116,19 @@ def verify_email(
     return {"message": "Email verified. You can sign in now."}
 
 
-@router.post("/resend-verification", response_model=MessageOut)
+@router.post("/resend-verification", response_model=MessageOut,
+             status_code=status.HTTP_202_ACCEPTED)
 def resend_verification(
-    principal: Principal = Depends(current_principal),
+    payload: EmailIn,
+    request: Request,
     settings: Settings = Depends(settings_dep),
     cur: Cursor = Depends(service_db),
 ) -> dict:
-    auth_service.resend_verification(cur, settings, principal.id, principal.email)
-    return {"message": "Verification email sent."}
+    # Pre-authentication by design: an unverified student has no session yet.
+    limiter.check(client_key(request, "resend"), settings.register_rate_limit,
+                  settings.rate_limit_window_seconds)
+    auth_service.resend_verification(cur, settings, payload.email.lower())
+    return {"message": "If that address needs verification, a link has been sent."}
 
 
 @router.post("/forgot-password", response_model=MessageOut, status_code=status.HTTP_202_ACCEPTED)

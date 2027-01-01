@@ -46,6 +46,9 @@ create policy slots_admin_write on public.availability_slots for all to authenti
 -- Profiles -----------------------------------------------------------------------
 create policy profiles_select on public.profiles for select to authenticated
   using (public.can_view_profile(id));
+-- Students may edit their own row, but `role` and `status` are guarded by
+-- public.guard_profile_privileges() (migration 07) so an UPDATE cannot promote
+-- the caller to admin or lift their own restriction.
 create policy profiles_update_own on public.profiles for update to authenticated
   using (id = public.current_profile_id())
   with check (id = public.current_profile_id());
@@ -108,7 +111,9 @@ create policy requests_insert on public.connection_requests for insert to authen
   );
 
 -- The recipient may accept or decline; the sender may cancel. Any other
--- transition is rejected by the WITH CHECK clause.
+-- transition is rejected by the WITH CHECK clause and again by
+-- public.guard_request_transition(), which also freezes both participant IDs
+-- so an accepted request cannot be redirected at another student.
 create policy requests_update on public.connection_requests for update to authenticated
   using (sender_id = public.current_profile_id() or recipient_id = public.current_profile_id() or public.is_admin())
   with check (
@@ -221,13 +226,29 @@ create policy saved_write on public.saved_programmes for all to authenticated
 grant select on public.subjects, public.languages, public.availability_slots,
   public.institutions, public.programmes, public.eligibility_rules to anon;
 grant select on public.subjects, public.languages, public.availability_slots to authenticated;
-grant select, insert, update, delete on public.profiles, public.student_academic,
+grant select, insert, update, delete on public.student_academic,
   public.profile_subjects, public.profile_skills, public.learning_goals,
   public.profile_availability, public.blocks, public.connection_requests,
   public.conversations, public.conversation_members, public.messages, public.reports,
   public.moderation_actions, public.institutions, public.programmes,
   public.eligibility_rules, public.data_sources, public.verification_events,
   public.saved_programmes to authenticated;
+-- Profiles carry an email address, and RLS filters rows but never columns.
+-- Authenticated clients therefore get an explicit column list that omits
+-- `email`; the API reads it through public.own_email() / public.admin_email().
+revoke all on public.profiles from authenticated;
+grant select (id, display_name, role, status, school, course, year_of_study, bio,
+  avatar, language, preferred_slot, preferred_format, visibility,
+  onboarding_complete, created_at, updated_at, deleted_at, last_seen_at)
+  on public.profiles to authenticated;
+grant update (display_name, school, course, year_of_study, bio, avatar, language,
+  preferred_slot, preferred_format, visibility, onboarding_complete, role, status)
+  on public.profiles to authenticated;
+
+-- A conversation member may only advance their read marker.
+revoke update on public.conversation_members from authenticated;
+grant update (last_read_at) on public.conversation_members to authenticated;
+
 grant select on public.data_sources to authenticated;
 grant select, insert on public.audit_log to authenticated;
 grant usage on sequence public.audit_log_id_seq to authenticated;

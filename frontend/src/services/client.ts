@@ -280,8 +280,9 @@ function store(): Client {
 
   async function refresh(): Promise<void> {
     if (!hasSession()) {
-      state = { ...empty }
-      listeners.forEach((fn) => fn())
+      // No stored session means there is nothing to load: without `ready` the
+      // workspace shell would sit on its loading screen forever.
+      publish({ ...empty, signedOut: true, ready: true })
       return
     }
     try {

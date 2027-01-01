@@ -27,7 +27,18 @@ select pr.*, i.name as institution_name, i.district, i.state, i.type as institut
 from public.programmes pr
 join public.institutions i on i.id = pr.institution_id
 left join public.data_sources s on s.id = pr.source_id
-left join public.eligibility_rules r on r.programme_id = pr.id
+-- Exactly one rule per programme: the one for the programme's own academic
+-- year, otherwise the most recently verified one. A plain join would return
+-- the programme once per historical rule.
+left join lateral (
+  select er.*
+  from public.eligibility_rules er
+  where er.programme_id = pr.id
+  order by (er.academic_year = pr.academic_year) desc,
+           er.verified_at desc nulls last,
+           er.academic_year desc
+  limit 1
+) r on true
 left join public.data_sources rs on rs.id = r.source_id
 """
 

@@ -11,6 +11,11 @@ from app.repositories import peers as repo
 from app.services.profile_service import profile_dto
 
 
+# Discovery ranks in Python, so the candidate window is bounded to keep a single
+# request predictable. 500 is far beyond the size of a single campus cohort.
+MAX_CANDIDATES = 500
+
+
 def _candidate(profile: dict) -> Candidate:
     return Candidate.from_profile(profile)
 
@@ -37,7 +42,11 @@ def discover(
     offset: int = 0,
     weights: PeerWeights | None = None,
 ) -> dict:
-    rows = repo.candidates(cur, principal.id, query=query, subject=subject, limit=limit, offset=offset)
+    # Rank the whole filtered set, then page it: paginating in SQL would order by
+    # name first, so a strong match beyond the first page could never surface.
+    rows = repo.candidates(
+        cur, principal.id, query=query, subject=subject, limit=MAX_CANDIDATES, offset=0
+    )
     blocked = repo.my_blocks(cur, principal.id)
     me_profile = next((r for r in rows if str(r["id"]) == principal.id), None)
     if me_profile is None:
@@ -47,11 +56,11 @@ def discover(
     candidates = [_candidate(profile_dto(row)) for row in rows if str(row["id"]) not in blocked]
     by_id = {str(row["id"]): row for row in rows}
 
-    ranked = rank(me, candidates, k=limit, weights=weights or PeerWeights(),
+    ranked = rank(me, candidates, k=MAX_CANDIDATES, weights=weights or PeerWeights(),
                   exclude=blocked, explore_slot=offset == 0,
                   include_unmatched=bool(query))
     results = []
-    for item in ranked:
+    for item in ranked[offset:offset + limit]:
         row = by_id[item["peerId"]]
         profile = profile_dto(row)
         results.append({
@@ -68,7 +77,7 @@ def discover(
         })
     return {
         "items": results,
-        "total": len(results),
+        "total": len(ranked),
         "coldStart": not me.teaches,
         "explanation": (
             "You have not listed a subject you can teach yet, so results favour peers who "

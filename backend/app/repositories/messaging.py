@@ -17,7 +17,7 @@ join public.conversation_members me
   on me.conversation_id = conv.id and me.profile_id = %(viewer)s
 join public.conversation_members other
   on other.conversation_id = conv.id and other.profile_id <> %(viewer)s
-join public.profiles p on p.id = other.profile_id
+left join lateral (select * from public.peer_card(other.profile_id)) p on true
 left join lateral (
   select m.body, m.created_at, m.sender_id
   from public.messages m
@@ -56,7 +56,7 @@ MESSAGE_SQL = """
 select m.id, m.conversation_id, m.sender_id, m.body, m.created_at, m.deleted_at,
        p.display_name as sender_name, p.avatar as sender_avatar
 from public.messages m
-join public.profiles p on p.id = m.sender_id
+left join lateral (select * from public.peer_card(m.sender_id)) p on true
 where m.conversation_id = %(conversation)s and m.deleted_at is null
 """
 

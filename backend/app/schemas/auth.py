@@ -12,8 +12,9 @@ from app.security import password_problem
 class RegisterIn(ApiModel):
     name: str = Field(min_length=1, max_length=80)
     email: Email
-    password: str = Field(min_length=8, max_length=128)
-    accept_terms: bool = True
+    password: str = Field(min_length=8, max_length=72)
+    # Explicit consent: a missing field must never be read as agreement.
+    accept_terms: bool
 
     @field_validator("password")
     @classmethod
@@ -67,7 +68,7 @@ class VerifyEmailIn(ApiModel):
 
 class ResetPasswordIn(ApiModel):
     token: str = Field(min_length=10)
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=8, max_length=72)
 
     @field_validator("password")
     @classmethod
@@ -80,7 +81,7 @@ class ResetPasswordIn(ApiModel):
 
 class ChangePasswordIn(ApiModel):
     current_password: str = Field(min_length=1, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
+    new_password: str = Field(min_length=8, max_length=72)
 
     @field_validator("new_password")
     @classmethod

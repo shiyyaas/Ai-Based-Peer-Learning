@@ -113,15 +113,20 @@ def respond(
     if action == "cancel":
         if is_recipient:
             raise forbidden("Only the sender can cancel this request.")
-        repo.set_status(cur, connection_id, "cancelled")
+        if not repo.set_status(cur, connection_id, "cancelled"):
+            raise conflict("This request is no longer pending.")
         return {"message": "Request cancelled."}
 
     if not is_recipient:
         raise forbidden("Only the recipient can respond to this request.")
 
     if action == "accept":
-        repo.set_status(cur, connection_id, "accepted")
+        # The conditional update decides the race: if another request (or the
+        # expiry job) already moved this row, nothing is overwritten.
+        if not repo.set_status(cur, connection_id, "accepted"):
+            raise conflict("This request is no longer pending.")
         conversation = messaging_service.conversation_for_request(cur, principal.id, connection_id)
         return {"message": "Request accepted.", "conversationId": conversation}
-    repo.set_status(cur, connection_id, "declined")
+    if not repo.set_status(cur, connection_id, "declined"):
+        raise conflict("This request is no longer pending.")
     return {"message": "Request declined."}

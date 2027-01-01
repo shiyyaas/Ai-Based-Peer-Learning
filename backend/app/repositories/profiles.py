@@ -7,7 +7,7 @@ from psycopg.types.json import Jsonb
 
 PROFILE_SELECT = """
 select
-  p.id, p.email, p.display_name, p.role, p.status, p.school, p.course, p.year_of_study,
+  p.id, p.display_name, p.role, p.status, p.school, p.course, p.year_of_study,
   p.bio, p.avatar, p.language, p.preferred_slot, p.preferred_format, p.visibility,
   p.onboarding_complete, p.deleted_at, p.created_at, p.updated_at,
   coalesce((
@@ -35,7 +35,11 @@ select
     select json_agg(sp.programme_id order by sp.position, sp.created_at)
     from public.saved_programmes sp where sp.profile_id = p.id
   ), '[]'::json) as saved,
-  coalesce(public.blocked_peers(p.id), '[]'::jsonb) as blocked
+  coalesce(public.blocked_peers(p.id), '[]'::jsonb) as blocked,
+  -- `email` is not readable through the profiles table (column privileges are
+  -- revoked for the authenticated role); the helpers decide who may see it.
+  case when p.id = public.current_profile_id() then public.own_email()
+       else public.admin_email(p.id) end as email
 from public.profiles p
 """
 

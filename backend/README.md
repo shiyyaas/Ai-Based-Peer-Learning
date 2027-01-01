@@ -42,6 +42,20 @@ Configuration is read from the environment or `backend/.env`:
 | `AUTH_PROVIDER` | `local` | `supabase` delegates registration and password flows to Supabase Auth |
 | `CORS_ORIGINS` | `http://127.0.0.1:5173,http://localhost:5173` | Comma separated |
 | `REGISTER_RATE_LIMIT`, `LOGIN_RATE_LIMIT`, `MESSAGE_RATE_LIMIT` | `5`, `10`, `30` per `RATE_LIMIT_WINDOW_SECONDS` (`60`) | Raise the auth limits when running the browser suite, which registers several accounts per minute from one IP |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | empty, `587`, empty, empty, `CampusBridge <no-reply@campusbridge.local>` | Without a host, verification and reset mail stays in `public.email_outbox` (`GET /api/v1/dev/outbox` in development only) |
+
+Verification and password-reset mail is always written to `public.email_outbox`
+inside the transaction that caused it, then delivered over SMTP when
+`SMTP_HOST` is set; a delivery failure is recorded on the row and never fails
+the request.
+
+## Realtime
+
+The browser opens `WS /api/v1/realtime` with a one-time ticket: `POST
+/api/v1/realtime/ticket` returns a ticket that is valid for 60 seconds and can
+be redeemed once. The access token is never placed in a URL. A `?token=` query
+parameter is still accepted when `DEV_MODE=true`, for tools that cannot make
+the extra call.
 
 Plain PostgreSQL gets `supabase/local/auth_shim.sql` applied first so the schema
 mirrors the `auth` objects that hosted Supabase provides.
@@ -49,7 +63,7 @@ mirrors the `auth` objects that hosted Supabase provides.
 ## Tests
 
 ```bash
-python -m pytest -q                       # API, engines and RLS (58 tests)
+python -m pytest -q                       # API, engines and RLS (68 tests)
 ```
 
 The browser end-to-end suite lives in `../frontend/tests` and drives the real API:

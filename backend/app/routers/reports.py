@@ -14,9 +14,13 @@ from app.schemas.common import ApiModel
 
 router = APIRouter(tags=["safety"])
 
+# Mirrors the check constraint in migration 03 and the report form, so every
+# category the UI offers is accepted here and stored.
 CATEGORIES = [
     "Harassment",
-    "Spam",
+    "Commercial spam",
+    "Inaccurate profile",
+    "Unsolicited messaging",
     "Academic dishonesty",
     "Impersonation",
     "Inappropriate content",

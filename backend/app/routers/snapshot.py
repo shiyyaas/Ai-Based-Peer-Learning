@@ -20,6 +20,7 @@ from app.repositories import admin as admin_repo
 from app.repositories import messaging as messaging_repo
 from app.repositories import peers as peer_repo
 from app.repositories import profiles as profile_repo
+from app.routers.messages import MESSAGE_PAGE_SIZE
 from app.services import catalogue_service, peer_service, profile_service
 from app.services.profile_service import account_dto, academic_dto
 
@@ -80,7 +81,11 @@ def snapshot(
             "lastMessage": conversation.get("last_body") or "",
             "lastMessageAt": conversation["last_at"].isoformat() if conversation.get("last_at") else None,
         })
-        for message in messaging_repo.list_messages(cur, str(conversation["id"]), limit=50):
+        # One page per conversation: the same 50 newest messages the thread view
+        # opens with, so the snapshot and the conversation agree.
+        for message in messaging_repo.list_messages(
+            cur, str(conversation["id"]), limit=MESSAGE_PAGE_SIZE
+        ):
             messages.append({
                 "peer": str(conversation["peer_id"]),
                 "owner": principal.id,
@@ -91,6 +96,7 @@ def snapshot(
             })
 
     if principal.role == "admin":
+        cur.execute("select public.expire_stale_requests()")
         report_rows = admin_repo.report_rows(cur)
         reports = [
             {

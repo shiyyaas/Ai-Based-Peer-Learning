@@ -100,16 +100,22 @@ let refreshing: Promise<boolean> | null = null
 
 function refreshSession(): Promise<boolean> {
   refreshing ??= (async () => {
+    // #420: remember which refresh token this attempt started with. If the user
+    // signs out (or another tab rotates the session) while the call is in
+    // flight, the late response must not resurrect the session.
+    const startedWith = tokens.refresh
     try {
       const next = await send<TokensDTO>('/auth/refresh', {
         method: 'POST',
-        body: { refreshToken: tokens.refresh },
+        body: { refreshToken: startedWith },
         auth: false,
       })
+      if (tokens.refresh !== startedWith) return false
       tokens.set(next)
       return true
-    } catch {
-      tokens.clear()
+    } catch (error) {
+      if (error instanceof NetworkError) throw error
+      if (tokens.refresh === startedWith) tokens.clear()
       return false
     } finally {
       refreshing = null
@@ -131,9 +137,18 @@ export const api = {
   },
 }
 
-export const socketUrl = () => {
-  const origin = (import.meta.env.VITE_WS_URL as string | undefined) ?? window.location.origin
-  return `${origin.replace(/^http/, 'ws')}${BASE}/realtime?token=${encodeURIComponent(tokens.access)}`
+export const socketUrl = (ticket: string) => {
+  const configured = import.meta.env.VITE_WS_URL as string | undefined
+  // Resolve the API base against the page origin, so a cross-origin
+  // VITE_API_URL such as https://api.example.com/api/v1 yields the right
+  // websocket origin and path instead of a malformed URL.
+  const base = new URL(BASE, window.location.origin)
+  const origin = configured ?? base.origin
+  const path = base.pathname.replace(/\/$/, '')
+  return `${origin.replace(/^http/, 'ws')}${path}/realtime?ticket=${encodeURIComponent(ticket)}`
 }
+
+export const socketTicket = () =>
+  api.post<{ ticket: string }>('/realtime/ticket').then((r) => r.ticket)
 
 export const hasSession = () => Boolean(tokens.access || tokens.refresh)

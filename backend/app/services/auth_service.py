@@ -22,6 +22,7 @@ import httpx
 from psycopg import Cursor
 from psycopg.types.json import Jsonb
 
+from app import notifications
 from app.config import Settings
 from app.errors import AppError, conflict, invalid
 from app.repositories import profiles as profile_repo
@@ -48,28 +49,36 @@ class SupabaseAuth:
             "Authorization": f"Bearer {settings.supabase_service_key}",
         }
 
-    def create_user(self, email: str, password: str, name: str) -> str:
+    def create_user(self, email: str, password: str, name: str, *, confirm: bool) -> str:
         response = httpx.post(
             f"{self.base}/auth/v1/admin/users",
             headers=self.headers,
             json={
                 "email": email,
                 "password": password,
-                "email_confirm": False,
+                "email_confirm": confirm,
                 "user_metadata": {"display_name": name},
             },
             timeout=15,
         )
         if response.status_code >= 400:
             body = response.json() if response.headers.get("content-type", "").startswith("application/json") else {}
-            message = body.get("msg") or body.get("message") or "Registration failed."
-            raise AppError("registration_failed", message, 400)
+            message = str(body.get("msg") or body.get("message") or "")
+            # The provider's own wording can describe internal state, so only a
+            # duplicate account is echoed back; everything else is generic.
+            if response.status_code in (409, 422) and "already" in message.lower():
+                raise conflict("An account with this email already exists.")
+            raise AppError("registration_failed", "The account could not be created.", 400)
         return response.json()["id"]
 
     def delete_user(self, user_id: str) -> None:
-        httpx.delete(
+        response = httpx.delete(
             f"{self.base}/auth/v1/admin/users/{user_id}", headers=self.headers, timeout=15
         )
+        if response.status_code >= 400 and response.status_code != 404:
+            # Leaving the remote credential in place after we tombstone the local
+            # account would strand a sign-in that can no longer be removed here.
+            raise AppError("account_deletion_failed", "Could not close the account.", 502)
 
     def set_password(self, user_id: str, password: str) -> None:
         response = httpx.put(
@@ -130,7 +139,10 @@ def register(cur: Cursor, settings: Settings, payload: RegisterIn) -> dict:
         raise conflict("An account with this email already exists.")
 
     if settings.auth_provider == "supabase":
-        profile_id = SupabaseAuth(settings).create_user(email, payload.password, payload.name)
+        profile_id = SupabaseAuth(settings).create_user(
+            email, payload.password, payload.name,
+            confirm=not settings.require_email_verification,
+        )
     else:
         cur.execute(
             "insert into auth.users (email, encrypted_password, raw_user_meta_data) "
@@ -164,13 +176,28 @@ def register(cur: Cursor, settings: Settings, payload: RegisterIn) -> dict:
         "dev_verification_token": verify_token if settings.is_dev else None,
     }
     if not settings.require_email_verification:
-        result["tokens"] = _issue(cur, settings, profile_id, email, row["role"])
+        if settings.auth_provider == "supabase":
+            # The session must come from Supabase: this service only verifies
+            # Supabase-issued tokens when that provider is selected.
+            session = _supabase_login(settings, email, payload.password, "")
+            result["tokens"] = session | {"profile_id": profile_id}
+        else:
+            result["tokens"] = _issue(cur, settings, profile_id, email, row["role"])
     return result
 
 
 def login(cur: Cursor, settings: Settings, email: str, password: str, user_agent: str = "") -> dict:
     if settings.auth_provider == "supabase":
-        return _supabase_login(settings, email, password, user_agent)
+        tokens = _supabase_login(settings, email, password, user_agent)
+        # Supabase decides whether the password is right; this service still owns
+        # whether the account may be used at all.
+        row = _local_user(cur, email)
+        profile = profile_repo.get_profile(cur, str(row["id"])) if row else None
+        if profile is None or profile.get("deleted_at") is not None:
+            raise AppError("account_missing", "This account is no longer available.", 403)
+        if profile["status"] != "active":
+            raise AppError("account_restricted", "This account is restricted. Contact support.", 403)
+        return tokens
 
     user = _local_user(cur, email)
     if not user or not verify_password(password, user.get("encrypted_password")):
@@ -206,6 +233,8 @@ def _supabase_login(settings: Settings, email: str, password: str, user_agent: s
 
 
 def refresh(cur: Cursor, settings: Settings, token: str) -> dict:
+    if settings.auth_provider == "supabase":
+        return _supabase_refresh(cur, settings, token)
     cur.execute(
         """
         select rt.id, rt.profile_id, rt.expires_at, rt.revoked_at, p.email, p.role, p.status
@@ -223,6 +252,34 @@ def refresh(cur: Cursor, settings: Settings, token: str) -> dict:
         raise AppError("account_inactive", "This account is not active.", 403)
     cur.execute("update public.refresh_tokens set revoked_at = now() where id = %s", (row["id"],))
     return _issue(cur, settings, str(row["profile_id"]), row["email"], row["role"])
+
+
+def _supabase_refresh(cur: Cursor, settings: Settings, token: str) -> dict:
+    response = httpx.post(
+        f"{settings.supabase_url.rstrip('/')}/auth/v1/token",
+        params={"grant_type": "refresh_token"},
+        headers={"apikey": settings.supabase_anon_key},
+        json={"refresh_token": token},
+        timeout=15,
+    )
+    if response.status_code >= 400:
+        raise AppError("invalid_token", "This session is no longer valid.", 401)
+    body = response.json()
+    user = body.get("user") or {}
+    profile_id = str(user.get("id") or "")
+    # Supabase still issues tokens for accounts this service has suspended or
+    # deleted, so the local status is re-checked on every rotation.
+    if profile_id:
+        cur.execute("select status, deleted_at from public.profiles where id = %s", (profile_id,))
+        row = cur.fetchone()
+        if not row or row["deleted_at"] is not None or row["status"] != "active":
+            raise AppError("account_inactive", "This account is not active.", 403)
+    return {
+        "access_token": body["access_token"],
+        "refresh_token": body.get("refresh_token", token),
+        "expires_in": body.get("expires_in", 3600),
+        "profile_id": profile_id,
+    }
 
 
 def logout(cur: Cursor, token: str) -> None:
@@ -247,8 +304,10 @@ def forgot_password(cur: Cursor, settings: Settings, email: str) -> None:
 
 def reset_password(cur: Cursor, settings: Settings, token: str, password: str) -> None:
     cur.execute(
+        # FOR UPDATE claims the token, so two simultaneous submissions of the
+        # same reset link cannot both change the password.
         "select * from public.auth_tokens where token_hash = %s and kind = 'reset_password' "
-        "and used_at is null and expires_at > now()",
+        "and used_at is null and expires_at > now() for update",
         (token_digest(token),),
     )
     record = cur.fetchone()
@@ -268,7 +327,7 @@ def reset_password(cur: Cursor, settings: Settings, token: str, password: str) -
 def verify_email(cur: Cursor, settings: Settings, token: str) -> str:
     cur.execute(
         "select * from public.auth_tokens where token_hash = %s and kind = 'verify_email' "
-        "and used_at is null and expires_at > now()",
+        "and used_at is null and expires_at > now() for update",
         (token_digest(token),),
     )
     record = cur.fetchone()
@@ -280,16 +339,37 @@ def verify_email(cur: Cursor, settings: Settings, token: str) -> str:
     return profile_id
 
 
-def resend_verification(cur: Cursor, settings: Settings, profile_id: str, email: str) -> None:
-    cur.execute(
-        "select email_confirmed_at from auth.users where id = %s", (profile_id,)
-    )
+def resend_verification(cur: Cursor, settings: Settings, email: str) -> None:
+    """Issue a fresh verification link for an unverified address.
+
+    Unverified students cannot sign in, so this cannot require a session. The
+    caller always receives the same response, which keeps the endpoint from
+    revealing whether an address is registered.
+    """
+    user = _local_user(cur, email)
+    if not user:
+        return
+    cur.execute("select email_confirmed_at from auth.users where id = %s", (user["id"],))
     row = cur.fetchone()
     if row and row["email_confirmed_at"]:
         return
-    token = _store_token(cur, profile_id, "verify_email", 24 * 60)
+    token = _store_token(cur, str(user["id"]), "verify_email", 24 * 60)
     _send(cur, settings, email, "Verify your CampusBridge email",
           f"Open {settings.frontend_url}/verify?token={token} to confirm your email.")
+
+
+def _check_password(cur: Cursor, settings: Settings, profile_id: str, email: str,
+                    password: str) -> None:
+    """Confirm the password with whichever provider owns the credential."""
+    if settings.auth_provider == "supabase":
+        try:
+            _supabase_login(settings, email, password, "")
+        except AppError:
+            raise AppError("invalid_credentials", "Password is incorrect.", 400) from None
+        return
+    user = _local_user_by_id(cur, profile_id)
+    if not user or not verify_password(password, user.get("encrypted_password")):
+        raise AppError("invalid_credentials", "Password is incorrect.", 400)
 
 
 def change_password(cur: Cursor, settings: Settings, profile_id: str, current: str,
@@ -302,6 +382,7 @@ def change_password(cur: Cursor, settings: Settings, profile_id: str, current: s
     if verify_password(new, user.get("encrypted_password")):
         raise invalid("Choose a password you have not used before.")
     if settings.auth_provider == "supabase":
+        _check_password(cur, settings, profile_id, user["email"], current)
         SupabaseAuth(settings).set_password(profile_id, new)
     else:
         cur.execute("update auth.users set encrypted_password = %s where id = %s",
@@ -328,6 +409,11 @@ def delete_account(cur: Cursor, settings: Settings, profile_id: str, password: s
             (f"deleted+{profile_id}@deleted.invalid", profile_id),
         )
     else:
+        # The password is checked remotely: holding an access token must not be
+        # enough to close someone's account.
+        _check_password(cur, settings, profile_id, user["email"] if user else "", password)
+        # The remote credential goes first: if it fails the transaction rolls back
+        # and the local account stays usable, so the student can retry.
         SupabaseAuth(settings).delete_user(profile_id)
     cur.execute(
         """

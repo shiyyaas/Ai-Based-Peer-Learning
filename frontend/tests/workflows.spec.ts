@@ -404,5 +404,8 @@ test('student cannot access admin and can decline an invitation', async ({ page 
   await incoming.getByRole('button', { name: 'Decline' }).click()
   await expect(incoming).toContainText('Declined')
   await page.goto('/app/messages')
-  await expect(page.getByLabel('Write a message')).toHaveCount(0)
+  // A declined request must not open a conversation. The demo student keeps the
+  // accepted connections that ship with the seed data, so the inbox is checked
+  // for the declined peer rather than assumed empty.
+  await expect(page.getByText(peer)).toHaveCount(0)
 })

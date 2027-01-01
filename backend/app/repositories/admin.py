@@ -31,8 +31,10 @@ def summary(cur: Cursor) -> dict:
 def report_rows(cur: Cursor, status: str | None = None, query: str = "") -> list[dict]:
     sql = """
         select r.*,
-               reporter.display_name as reporter_name, reporter.email as reporter_email,
-               reported.display_name as reported_name, reported.email as reported_email,
+               reporter.display_name as reporter_name,
+               public.admin_email(reporter.id) as reporter_email,
+               reported.display_name as reported_name,
+               public.admin_email(reported.id) as reported_email,
                reported.status as reported_status,
                coalesce((
                  select json_agg(json_build_object(
@@ -91,19 +93,12 @@ def set_user_status(cur: Cursor, profile_id: str, status: str) -> None:
 
 
 def users(cur: Cursor, query: str = "", limit: int = 100) -> list[dict]:
-    sql = """
-        select p.id, p.display_name, p.email, p.role, p.status, p.school, p.course,
-               p.visibility, p.created_at, p.last_seen_at,
-               (select count(*) from public.reports r where r.reported_id = p.id) as reports_against
-        from public.profiles p
-        where p.deleted_at is null
-    """
-    params: dict = {"limit": limit}
-    if query:
-        sql += " and (p.display_name ilike '%%' || %(query)s || '%%' or p.email ilike '%%' || %(query)s || '%%')"
-        params["query"] = query
-    sql += " order by p.created_at desc limit %(limit)s"
-    cur.execute(sql, params)
+    # The directory is a security-definer function because `profiles.email` is
+    # not readable by the authenticated role (see migration 06).
+    cur.execute(
+        "select * from public.admin_user_directory(%(query)s, %(limit)s)",
+        {"query": query, "limit": limit},
+    )
     return cur.fetchall()
 
 

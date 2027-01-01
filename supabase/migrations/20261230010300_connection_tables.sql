@@ -56,7 +56,7 @@ create table public.reports (
   reporter_id uuid not null references public.profiles (id) on delete cascade,
   reported_id uuid not null references public.profiles (id) on delete cascade,
   conversation_id uuid references public.conversations (id) on delete set null,
-  category text not null check (category in ('Harassment', 'Spam', 'Academic dishonesty', 'Impersonation', 'Inappropriate content', 'Other')),
+  category text not null check (category in ('Harassment', 'Commercial spam', 'Inaccurate profile', 'Unsolicited messaging', 'Academic dishonesty', 'Impersonation', 'Inappropriate content', 'Other')),
   context text not null default '',
   details text not null check (char_length(trim(details)) between 1 and 2000),
   status public.report_status not null default 'pending',

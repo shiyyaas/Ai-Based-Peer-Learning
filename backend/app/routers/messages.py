@@ -25,8 +25,13 @@ from app.repositories import messaging as repo
 from app.schemas.common import ApiModel, MessageOut
 from app.security import decode_token
 from app.services import messaging_service
+from app import tickets
 
 router = APIRouter(tags=["messages"])
+
+# The page size the thread view opens with, shared with the workspace snapshot
+# so both show the same slice of a conversation.
+MESSAGE_PAGE_SIZE = 50
 
 
 class MessageIn(ApiModel):
@@ -57,7 +62,7 @@ def get_conversation(
 @router.get("/conversations/{conversation_id}/messages")
 def list_messages(
     conversation_id: str,
-    limit: int = Query(default=100, ge=1, le=200),
+    limit: int = Query(default=MESSAGE_PAGE_SIZE, ge=1, le=200),
     before: str | None = Query(default=None),
     principal: Principal = Depends(current_principal),
     cur: Cursor = Depends(user_db),
@@ -96,23 +101,42 @@ def mark_read(
     return messaging_service.mark_read(cur, principal, conversation_id)
 
 
+@router.post("/realtime/ticket")
+def socket_ticket(
+    principal: Principal = Depends(current_principal),
+) -> dict:
+    """Exchange an access token for a single-use websocket ticket."""
+    return {"ticket": tickets.issue(principal.id), "expiresIn": tickets.TICKET_TTL_SECONDS}
+
+
 async def websocket_endpoint(websocket: WebSocket) -> None:
     """Authenticated realtime stream.
 
-    The browser cannot set an Authorization header on a websocket, so the
-    access token travels as a query parameter over the same TLS connection. The
-    socket is read-only: messages are sent through the REST endpoint, which
-    keeps every write subject to the normal validation, rate limit and RLS path.
+    The browser cannot set an Authorization header on a websocket, so it first
+    posts its access token to /realtime/ticket and connects with the
+    returned one-time ticket. A raw ``token`` parameter is still accepted in
+    development only, for tools that cannot make the extra call.
     """
-    token = websocket.query_params.get("token", "")
     settings = websocket.app.state.settings
-    try:
-        payload = decode_token(settings, token)
-    except AppError:
+    ticket = websocket.query_params.get("ticket", "")
+    profile_id = tickets.redeem(ticket) if ticket else None
+    if profile_id is None and settings.is_dev and websocket.query_params.get("token"):
+        try:
+            profile_id = str(decode_token(settings, websocket.query_params["token"])["sub"])
+        except AppError:
+            profile_id = None
+    if profile_id is None:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 
-    profile_id = str(payload["sub"])
+    # The REST dependency checks this on every request; the socket must not
+    # outlive a suspension or deletion just because its token is still valid.
+    with websocket.app.state.db.service() as cur:
+        cur.execute("select status, deleted_at from public.profiles where id = %s", (profile_id,))
+        row = cur.fetchone()
+    if not row or row["deleted_at"] is not None or row["status"] != "active":
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
     hub = websocket.app.state.realtime
     await websocket.accept()
     queue = hub.subscribe(profile_id)

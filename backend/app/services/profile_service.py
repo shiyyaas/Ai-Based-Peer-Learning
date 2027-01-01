@@ -133,8 +133,6 @@ def update_profile(cur: Cursor, principal: Principal, payload: ProfileUpdate) ->
         values["visibility"] = VISIBILITY_TO_DB[payload.visibility]
     if payload.setup is not None:
         values["onboarding_complete"] = payload.setup
-    if payload.email is not None:
-        values["email"] = payload.email.strip().lower()
 
     if payload.subjects is not None:
         if not payload.subjects:
@@ -152,9 +150,19 @@ def update_profile(cur: Cursor, principal: Principal, payload: ProfileUpdate) ->
             ],
         )
 
+    # Matching reads profile_availability, so the visible "preferred slot" is
+    # derived from the saved slots instead of being edited independently.
     if payload.availability is not None:
         repo.replace_availability(cur, principal.id, payload.availability)
-        values.setdefault("preferred_slot", payload.availability[0] if payload.availability else "")
+        values["preferred_slot"] = payload.availability[0] if payload.availability else ""
+    elif payload.slot is not None:
+        # A single visible slot is the first entry of the same relation, so it is
+        # mirrored there; otherwise changing the schedule would not affect
+        # matching at all.
+        if payload.slot.strip():
+            repo.replace_availability(cur, principal.id, [payload.slot])
+        else:
+            values["preferred_slot"] = ""
 
     if payload.skills is not None:
         repo.replace_skills(

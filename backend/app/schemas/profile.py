@@ -7,11 +7,20 @@ while the API speaks its own vocabulary internally.
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 from pydantic import Field, field_validator
 
 from app.schemas.common import ApiModel
+
+def _finite(value: float | str, label: str) -> float:
+    """Reject NaN/inf before the value reaches Decimal or a database column."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{label} must be a real number.")
+    return number
+
 
 SubjectRole = Literal["Can teach", "Want to learn"]
 Level = Literal["Beginner", "Intermediate", "Advanced"]
@@ -33,6 +42,14 @@ class SubjectIn(ApiModel):
     name: str = Field(min_length=1, max_length=80)
     role: SubjectRole
     level: Level = "Intermediate"
+
+    @field_validator("name")
+    @classmethod
+    def trimmed(cls, value: str) -> str:
+        cleaned = " ".join(value.split())
+        if not cleaned:
+            raise ValueError("Enter a subject name.")
+        return cleaned
 
 
 class SkillIn(ApiModel):
@@ -90,7 +107,7 @@ class AcademicIn(ApiModel):
     def marks_range(cls, value: float | str | None) -> float | str | None:
         if value in (None, ""):
             return None
-        number = float(value)
+        number = _finite(value, "Marks")
         if number < 0 or number > 100:
             raise ValueError("Marks must be between 0 and 100.")
         return value
@@ -100,7 +117,7 @@ class AcademicIn(ApiModel):
     def budget_positive(cls, value: float | str | None) -> float | str | None:
         if value in (None, ""):
             return None
-        if float(value) < 0:
+        if _finite(value, "Budget") < 0:
             raise ValueError("Budget cannot be negative.")
         return value
 
@@ -130,7 +147,6 @@ class ProfileUpdate(ApiModel):
     format: str | None = Field(default=None, max_length=80)
     visibility: Visibility | None = None
     programme: str | None = Field(default=None, max_length=40)
-    email: str | None = Field(default=None, max_length=160)
     setup: bool | None = None
     subjects: list[SubjectIn] | None = None
     availability: list[str] | None = None

@@ -18,3 +18,13 @@ create trigger connection_requests_accepted
 
 create trigger messages_notify after insert on public.messages
   for each row execute function public.on_message_created();
+
+create trigger profiles_guard_privileges before update on public.profiles
+  for each row execute function public.guard_profile_privileges();
+
+create trigger connection_requests_guard
+  before update on public.connection_requests
+  for each row execute function public.guard_request_transition();
+
+create trigger conversation_members_guard before update on public.conversation_members
+  for each row execute function public.guard_member_identity();

@@ -499,6 +499,9 @@ function Safety({ peer, context }: { peer: Profile; context: string }) {
                   'Commercial spam',
                   'Inaccurate profile',
                   'Unsolicited messaging',
+                  'Academic dishonesty',
+                  'Impersonation',
+                  'Inappropriate content',
                   'Other',
                 ].map((s) => (
                   <option key={s}>{s}</option>

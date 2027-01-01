@@ -43,8 +43,10 @@ def admin_url() -> str:
 
 
 def with_database(url: str, name: str) -> str:
-    base, _, _ = url.rpartition("/")
-    return f"{base}/{name}"
+    """Swap the database path, keeping host, port and query parameters."""
+    base, _, tail = url.rpartition("/")
+    _, separator, query = tail.partition("?")
+    return f"{base}/{name}{separator}{query}"
 
 
 def connect(url: str, autocommit: bool = True) -> psycopg.Connection:

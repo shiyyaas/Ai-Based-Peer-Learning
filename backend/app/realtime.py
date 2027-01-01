@@ -67,13 +67,30 @@ class RealtimeHub:
                 except asyncio.QueueFull:  # slow consumer: drop rather than block
                     log.warning("dropping realtime event for %s", member)
 
+    def resync(self) -> None:
+        """Tell every open stream to refetch.
+
+        Notifications sent while the listener was disconnected are lost, so a
+        reconnect pushes a ``resync`` event instead of leaving clients stale.
+        """
+        for queues in list(self._subscribers.values()):
+            for queue in list(queues):
+                try:
+                    queue.put_nowait({"type": "resync"})
+                except asyncio.QueueFull:
+                    pass
+
     async def _listen_forever(self) -> None:
+        connected_before = False
         while not self._stopping.is_set():
             try:
                 conn = await psycopg.AsyncConnection.connect(self._url, autocommit=True)
                 try:
                     await conn.execute(f"listen {CHANNEL}")
                     log.info("realtime listener connected")
+                    if connected_before:
+                        self.resync()
+                    connected_before = True
                     async for notify in conn.notifies():
                         try:
                             self.dispatch(json.loads(notify.payload))

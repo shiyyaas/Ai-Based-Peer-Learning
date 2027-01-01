@@ -54,6 +54,14 @@ as $$
 declare
   actor_email text;
 begin
+  -- The API calls this from privileged sessions. A JWT-authenticated session
+  -- may only write entries for itself, so a leaked token cannot forge an audit
+  -- trail for another user or an action it never performed.
+  if current_user = 'authenticated' and not public.is_admin() then
+    if p_actor is distinct from public.current_profile_id() then
+      raise exception 'audit actor must be the caller' using errcode = '42501';
+    end if;
+  end if;
   select email into actor_email from public.profiles where id = p_actor;
   insert into public.audit_log (actor_id, actor_email, action, entity, entity_id, before, after)
   values (p_actor, coalesce(actor_email, ''), p_action, p_entity, p_entity_id, p_before, p_after);
@@ -77,3 +85,8 @@ select
   (select count(*) from public.data_sources) as sources;
 
 grant select on public.admin_catalogue_counts to authenticated, service_role;
+
+-- Functions carry a default EXECUTE grant for PUBLIC; revoke it so anonymous
+-- PostgREST clients cannot call the security-definer audit writer.
+revoke execute on function public.record_audit(uuid, text, text, text, jsonb, jsonb) from public;
+grant execute on function public.record_audit(uuid, text, text, text, jsonb, jsonb) to authenticated, service_role;

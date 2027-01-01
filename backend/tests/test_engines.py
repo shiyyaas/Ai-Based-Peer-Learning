@@ -165,6 +165,30 @@ def test_eligibility_handles_marks_threshold_and_entrance_exam():
     assert no_exam["status"] == eligibility.UNKNOWN
 
 
+def test_eligibility_accepts_typographic_apostrophes():
+    # The profile form sends a curly apostrophe; the rule table uses ASCII.
+    assert eligibility.qualification_key("Bachelor\u2019s degree") == "bachelors"
+    verdict = eligibility.evaluate(
+        academic(qualification="Bachelor\u2019s degree"), {"qualification": ["bachelors"]}
+    ).to_dict()
+    assert verdict["status"] == eligibility.ELIGIBLE
+
+
+def test_eligibility_matches_exam_names_on_whole_tokens():
+    # `SCAT` must not satisfy a `CAT` requirement.
+    scat = eligibility.evaluate(academic(exam="SCAT 2024"), {"exam": "CAT"}).to_dict()
+    assert scat["status"] == eligibility.INELIGIBLE
+    cat = eligibility.evaluate(academic(exam="CAT 2024"), {"exam": "CAT"}).to_dict()
+    assert cat["status"] == eligibility.ELIGIBLE
+
+
+def test_unmodelled_conditions_never_report_eligible():
+    criteria = {"min_marks": 40, "unmodelled": ["the 17-year minimum age"]}
+    verdict = eligibility.evaluate_programme(academic(marks="80"), criteria)
+    assert verdict["status"] == eligibility.UNKNOWN
+    assert "17-year minimum age" in verdict["reason"]
+
+
 def test_pretty_recases_subject_names_for_display():
     assert eligibility.pretty("book-keeping and accountancy") == "Book-Keeping and Accountancy"
     assert eligibility.pretty("computer science") == "Computer Science"

@@ -16,7 +16,9 @@ from app.config import Settings
 from app.errors import AppError
 
 PASSWORD_MIN = 8
-PASSWORD_MAX = 128
+# bcrypt hashes at most 72 bytes of input and raises on anything longer, so the
+# ceiling is measured in bytes rather than characters.
+PASSWORD_MAX_BYTES = 72
 
 
 def hash_password(password: str) -> str:
@@ -36,8 +38,8 @@ def password_problem(password: str) -> str | None:
     """Return a human-readable reason when the password is too weak."""
     if len(password) < PASSWORD_MIN:
         return f"Use at least {PASSWORD_MIN} characters."
-    if len(password) > PASSWORD_MAX:
-        return f"Use at most {PASSWORD_MAX} characters."
+    if len(password.encode("utf-8")) > PASSWORD_MAX_BYTES:
+        return f"Use at most {PASSWORD_MAX_BYTES} bytes of text."
     if not any(c.isupper() for c in password):
         return "Include at least one uppercase letter."
     if not any(c.isdigit() for c in password):

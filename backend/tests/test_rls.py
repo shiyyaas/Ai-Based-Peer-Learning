@@ -8,10 +8,12 @@ policy bug rather than an application bug.
 
 from __future__ import annotations
 
+import contextlib
+
 import psycopg
 import pytest
 
-from tests.support import as_anon, as_profile, fetch, fetchone, value
+from tests.support import as_anon, as_profile, connect, fetch, fetchone, value
 
 
 def test_own_profile_visible_others_hidden_by_scope(seeded):
@@ -50,6 +52,50 @@ def test_cannot_update_another_profile(seeded):
 
     with as_profile(profile_id=seeded["admin"]) as cur:
         assert value(cur, "select bio from public.profiles where id = %s", (seeded["alice"],)) != "pwned"
+
+
+def test_student_cannot_promote_self(seeded):
+    with pytest.raises(psycopg.errors.Error):
+        with as_profile(profile_id=seeded["alice"]) as cur:
+            cur.execute("update public.profiles set role = 'admin' where id = %s",
+                        (seeded["alice"],))
+
+    with connect() as admin_conn, admin_conn.cursor() as cur:
+        assert value(cur, "select role from public.profiles where id = %s",
+                     (seeded["alice"],)) == "student"
+
+
+def test_restricted_student_cannot_lift_own_restriction(seeded):
+    with connect() as admin_conn, admin_conn.cursor() as cur:
+        cur.execute("update public.profiles set status = 'restricted' where id = %s",
+                    (seeded["hidden"],))
+
+    # Either the row is invisible to the caller or the guard raises; both leave
+    # the restriction in place.
+    with as_profile(profile_id=seeded["hidden"]) as cur:
+        with contextlib.suppress(psycopg.errors.Error):
+            cur.execute("update public.profiles set status = 'active' where id = %s",
+                        (seeded["hidden"],))
+            assert cur.rowcount == 0
+
+    with connect() as admin_conn, admin_conn.cursor() as cur:
+        assert value(cur, "select status from public.profiles where id = %s",
+                     (seeded["hidden"],)) == "restricted"
+
+
+def test_recipient_cannot_redirect_a_request_to_another_student(seeded):
+    # Bob holds the pending request from Alice; rewriting the sender would let
+    # him open a conversation with an unrelated student.
+    with pytest.raises(psycopg.errors.Error):
+        with as_profile(profile_id=seeded["bob"]) as cur:
+            cur.execute(
+                "update public.connection_requests set sender_id = %s where id = %s",
+                (seeded["carol"], seeded["request"]),
+            )
+
+    with connect() as admin_conn, admin_conn.cursor() as cur:
+        assert str(value(cur, "select sender_id from public.connection_requests where id = %s",
+                         (seeded["request"],))) == seeded["alice"]
 
 
 def test_requests_only_visible_to_participants(seeded):
@@ -187,7 +233,7 @@ def test_cannot_report_someone_invisible(seeded):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             cur.execute(
                 "insert into public.reports (reporter_id, reported_id, category, details) "
-                "values (%s, %s, 'Spam', 'hidden profile')",
+                "values (%s, %s, 'Commercial spam', 'hidden profile')",
                 (seeded["bob"], seeded["hidden"]),
             )
 

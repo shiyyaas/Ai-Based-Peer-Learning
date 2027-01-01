@@ -198,7 +198,7 @@ begin
   -- A safety report awaiting moderation, so the admin queue is not empty.
   insert into public.reports (id, reporter_id, reported_id, category, context, details, status, created_at)
   values
-    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', priya, nadia, 'Spam',
+    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', priya, nadia, 'Commercial spam',
      'Connection request', 'The same copied message was sent to five people in one evening.', 'pending',
      now() - interval '3 days')
   on conflict (id) do nothing;

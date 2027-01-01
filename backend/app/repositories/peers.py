@@ -84,11 +84,16 @@ CONNECTION_SQL = """
 select
   c.id, c.sender_id, c.recipient_id, c.subject, c.message, c.programme, c.status,
   c.created_at, c.responded_at, c.expires_at,
-  p.id as peer_id, p.display_name as peer_name, p.avatar as peer_avatar,
-  p.school as peer_school, p.course as peer_course
+  peer.id as peer_id,
+  coalesce(p.display_name, 'Student') as peer_name,
+  p.avatar as peer_avatar, p.school as peer_school, p.course as peer_course
 from public.connection_requests c
-join public.profiles p
-  on p.id = case when c.sender_id = %(viewer)s then c.recipient_id else c.sender_id end
+-- A participant keeps seeing the other student's card even after that student
+-- hides their profile from discovery; peer_card() enforces that rule.
+left join lateral (
+  select case when c.sender_id = %(viewer)s then c.recipient_id else c.sender_id end as id
+) peer on true
+left join lateral (select * from public.peer_card(peer.id)) p on true
 where (c.sender_id = %(viewer)s or c.recipient_id = %(viewer)s)
 """
 
@@ -132,9 +137,21 @@ def create_connection(cur: Cursor, sender: str, recipient: str, subject: str,
     return cur.fetchone()
 
 
-def set_status(cur: Cursor, conn_id: str, status: str) -> None:
-    cur.execute("update public.connection_requests set status = %s where id = %s",
-                (status, conn_id))
+def set_status(cur: Cursor, conn_id: str, status: str, *, from_status: str = "pending") -> bool:
+    """Move a request along one transition, atomically.
+
+    Returns False when the row was no longer in ``from_status`` (a concurrent
+    accept, decline or the expiry job won the race), so the caller can report a
+    conflict instead of overwriting the winner. The deadline is part of the
+    predicate: an expired invitation can never be accepted.
+    """
+    cur.execute(
+        "update public.connection_requests set status = %s::public.request_status "
+        "where id = %s and status = %s::public.request_status "
+        "and (status <> 'pending' or expires_at > now())",
+        (status, conn_id, from_status),
+    )
+    return cur.rowcount == 1
 
 
 def peer_can_be_contacted(cur: Cursor, viewer_id: str, peer_id: str) -> bool:

@@ -18,6 +18,7 @@ A known failure always wins; otherwise missing student data yields
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 ELIGIBLE = "Eligible"
@@ -47,8 +48,11 @@ STREAM_KEYS = {
 }
 
 
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "`": "'"})
+
+
 def normalise(value: str) -> str:
-    return " ".join(value.lower().replace(".", " ").split())
+    return " ".join(value.translate(_APOSTROPHES).lower().replace(".", " ").split())
 
 
 _SMALL_WORDS = {"and", "of", "for", "the", "in", "to", "with", "a", "an"}
@@ -65,6 +69,19 @@ def pretty(value: str) -> str:
         else:
             words.append(word.capitalize())
     return " ".join(words)
+
+
+def _mentions(haystack: str, needle: str) -> bool:
+    """Whole-token match, so `SCAT` never satisfies a `CAT` requirement."""
+    tokens = re.split(r"[^a-z0-9]+", haystack)
+    wanted = re.split(r"[^a-z0-9]+", needle)
+    wanted = [token for token in wanted if token]
+    if not wanted:
+        return False
+    for index in range(len(tokens) - len(wanted) + 1):
+        if tokens[index:index + len(wanted)] == wanted:
+            return True
+    return False
 
 
 def qualification_key(value: str) -> str | None:
@@ -221,7 +238,7 @@ def evaluate(student: dict, criteria: dict) -> Verdict:
             verdict.missing.append("exam")
             verdict.add(Requirement("exam", "Entrance examination", UNKNOWN,
                                     f"{exam['name']} is required and is not recorded."))
-        elif normalise(exam["name"]) in recorded:
+        elif _mentions(recorded, normalise(exam["name"])):
             if exam.get("min_score") or exam.get("min_rank"):
                 verdict.missing.append("exam_score")
                 verdict.add(Requirement("exam", "Entrance examination", UNKNOWN,
@@ -252,5 +269,16 @@ def evaluate_programme(student: dict, criteria: dict | None, rule_text: str = ""
             "academicYear": academic_year,
         }
     result = evaluate(student, criteria).to_dict()
+    unmodelled = [str(item) for item in (criteria.get("unmodelled") or [])]
+    if unmodelled and result["status"] == ELIGIBLE:
+        # The published rule contains a condition this checker cannot test, so a
+        # green verdict would overstate certainty.
+        result["status"] = UNKNOWN
+        result["reason"] = (
+            "The published rule also requires conditions this checker cannot verify: "
+            + ", ".join(unmodelled)
+            + "."
+        )
+        result["unknown"] = result.get("unknown", []) + unmodelled
     result |= {"ruleText": rule_text, "sourceUrl": source_url, "academicYear": academic_year}
     return result

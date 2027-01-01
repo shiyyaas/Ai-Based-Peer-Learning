@@ -81,12 +81,20 @@ def block_peer(
     cur.execute("select public.can_view_profile(%s) as visible", (peer_id,))
     if not cur.fetchone()["visible"]:
         raise not_found("Student")
-    repo.block(cur, principal.id, peer_id)
+    # Close only the pending request between these two students. The caller is
+    # the recipient on a request the peer sent (so the row is declined) and the
+    # sender on one they sent (so it is cancelled); the RLS update policy allows
+    # exactly those two transitions.
     cur.execute(
-        "update public.connection_requests set status = 'cancelled' "
-        "where status = 'pending' and (sender_id = %s or recipient_id = %s)",
-        (peer_id, peer_id),
+        "update public.connection_requests "
+        "set status = case when sender_id = %(me)s then 'cancelled' else 'declined' end "
+        "::public.request_status "
+        "where status = 'pending' "
+        "and ((sender_id = %(me)s and recipient_id = %(peer)s) "
+        "or (sender_id = %(peer)s and recipient_id = %(me)s))",
+        {"me": principal.id, "peer": peer_id},
     )
+    repo.block(cur, principal.id, peer_id)
     return {"message": "Peer blocked."}
 
 

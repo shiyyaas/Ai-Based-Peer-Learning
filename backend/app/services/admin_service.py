@@ -140,7 +140,10 @@ def validate(payload: dict, *, existing: dict | None, parent: dict | None) -> No
         marks = _float(payload.get("marks"))
         if marks is not None and not 0 <= marks <= 100:
             raise invalid("Minimum marks must be between 0 and 100.")
-    if status == "Verified" and existing is not None and existing["status"] != "pending_review":
+    # Verification is a reviewed transition, never a value that can be typed
+    # into the save form. A new record must be created as Draft or Pending
+    # Review and promoted through POST /admin/records/{id}/transition.
+    if status == "Verified" and (existing is None or existing["status"] != "pending_review"):
         raise invalid("Submit the record for review before verifying it.")
 
 
@@ -298,6 +301,14 @@ def transition(cur: Cursor, actor_id: str, record_id: str, action: str, notes: s
             parent = repo.get_institution(cur, str(row["institution_id"]))
             if not parent or parent["status"] != "verified":
                 raise invalid("Verify the institution before its programmes.")
+            # Draft saves deliberately skip the publication checks, so they run
+            # again here against what was actually stored.
+            if not row.get("duration_months"):
+                raise invalid("Enter the programme duration before verifying.")
+            if not row.get("required_subjects"):
+                raise invalid("List the required subjects before verifying.")
+            if not row.get("qualification_label"):
+                raise invalid("Choose the accepted qualification before verifying.")
     if action in ("submit", "verify") and current == "expired":
         raise invalid("Reopen the record before submitting it again.")
 
@@ -305,7 +316,11 @@ def transition(cur: Cursor, actor_id: str, record_id: str, action: str, notes: s
         "status": target,
         "verified_at": datetime.now() if target == "verified" else row.get("verified_at"),
         "expires_at": row.get("expires_at"),
-        "archived_at": datetime.now() if action == "archive" else row.get("archived_at"),
+        "archived_at": (
+            None if action == "reopen"
+            else datetime.now() if action == "archive"
+            else row.get("archived_at")
+        ),
     }
     if action == "verify" and not values["expires_at"]:
         values["expires_at"] = date.today() + timedelta(days=365)

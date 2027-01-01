@@ -264,12 +264,59 @@ def test_report_submission_and_duplicate_request_guard(client):
     alice = login(client, "alice@example.test")
     bob_id = _profile_id(client, alice, "Bob Nair")
     report = client.post("/api/v1/reports", headers=alice, json={
-        "peerId": bob_id, "category": "Spam", "context": "Connection request",
+        "peerId": bob_id, "category": "Commercial spam", "context": "Connection request",
         "details": "Sent the same copied message to several students.",
     })
     assert report.status_code == 201
     mine = client.get("/api/v1/me/reports", headers=alice).json()["items"]
     assert mine[0]["status"] == "Pending"
+
+
+def test_report_accepts_every_category_the_form_offers(client):
+    alice = login(client, "alice@example.test")
+    bob_id = _profile_id(client, alice, "Bob Nair")
+    for category in (
+        "Harassment", "Commercial spam", "Inaccurate profile", "Unsolicited messaging",
+        "Academic dishonesty", "Impersonation", "Inappropriate content", "Other",
+    ):
+        response = client.post("/api/v1/reports", headers=alice, json={
+            "peerId": bob_id, "category": category, "context": "Profile", "details": "Test.",
+        })
+        assert response.status_code == 201, (category, response.text)
+
+
+def test_resend_verification_needs_no_session_and_does_not_leak(client):
+    known = client.post("/api/v1/auth/resend-verification",
+                        json={"email": "alice@example.test"})
+    unknown = client.post("/api/v1/auth/resend-verification",
+                          json={"email": "nobody@example.test"})
+    assert known.status_code == unknown.status_code == 202
+    assert known.json() == unknown.json()
+
+
+def test_socket_ticket_is_single_use(client):
+    from app import tickets
+
+    tickets.reset()
+    alice = login(client, "alice@example.test")
+    response = client.post("/api/v1/realtime/ticket", headers=alice)
+    assert response.status_code == 200
+    ticket = response.json()["ticket"]
+    assert tickets.redeem(ticket) is not None
+    assert tickets.redeem(ticket) is None, "a ticket may only be used once"
+
+
+def test_realtime_socket_requires_a_valid_single_use_ticket(client):
+    from starlette.websockets import WebSocketDisconnect
+
+    alice = login(client, "alice@example.test")
+    ticket = client.post("/api/v1/realtime/ticket", headers=alice).json()["ticket"]
+    with client.websocket_connect(f"/api/v1/realtime?ticket={ticket}") as socket:
+        assert socket.receive_json() == {"type": "ready"}
+    # The same ticket is worthless a second time.
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(f"/api/v1/realtime?ticket={ticket}") as socket:
+            socket.receive_json()
 
 
 # ------------------------------------------------------------------- catalogue
