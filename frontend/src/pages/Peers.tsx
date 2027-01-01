@@ -30,7 +30,6 @@ import {
   type Request,
 } from '../model'
 import { match, discoverable } from '../services/recommendations'
-import { sampleSubjects } from '../mock/fixtures'
 function RequestActions({ request: r }: { request: Request }) {
   return (
     <div className="row gap-2">
@@ -223,11 +222,12 @@ function Connect({ peer, programme }: { peer: Profile; programme?: string }) {
         <Modal title={'Send request to ' + peer.name} close={() => set(false)}>
           <form
             className="stack gap-4"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
-              const v = new FormData(e.currentTarget)
+              const form = e.currentTarget
+              const v = new FormData(form)
               if (
-                client.request(
+                await client.request(
                   peer.id,
                   String(v.get('subject')),
                   String(v.get('text')).trim(),
@@ -329,7 +329,7 @@ export function FindPeers() {
         <div className="rule grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <Select
             label="Subject"
-            options={sampleSubjects}
+            options={data.subjects}
             value={filters.subject}
             set={change('subject')}
             empty="All subjects"
@@ -477,11 +477,17 @@ function Safety({ peer, context }: { peer: Profile; context: string }) {
         <Modal title={'Report ' + peer.name} close={close}>
           <form
             className="stack gap-4"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
-              const v = new FormData(e.currentTarget)
+              const form = e.currentTarget
+              const v = new FormData(form)
               if (
-                client.report(peer.id, context, String(v.get('category')), String(v.get('reason')))
+                await client.report(
+                  peer.id,
+                  context,
+                  String(v.get('category')),
+                  String(v.get('reason')),
+                )
               )
                 close()
             }}
@@ -805,10 +811,11 @@ export function Messages() {
             <form
               key={peer.id}
               className="outlined flex items-end gap-2 bg-surface p-4 border-t border-line"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault()
-                const text = String(new FormData(e.currentTarget).get('message'))
-                if (client.send(peer.id, text)) e.currentTarget.reset()
+                const form = e.currentTarget
+                const text = String(new FormData(form).get('message'))
+                if (await client.send(peer.id, text)) form.reset()
               }}
             >
               <div className="flex-1 min-w-0">

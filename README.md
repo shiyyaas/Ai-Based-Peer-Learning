@@ -14,7 +14,8 @@ experiments document the proposed production scope and recommendation methods.
 | Document | What it is |
 |---|---|
 | [CORE.md](CORE.md) | Approved project abstract and scope |
-| [Frontend](frontend/README.md) | Local setup, mock accounts, routes, test commands and design handoff |
+| [Frontend](frontend/README.md) | Local setup, routes, test commands and design handoff |
+| [Backend](backend/README.md) | FastAPI service, database setup, migrations, seeds and test commands |
 | [DESIGN.md](DESIGN.md) | Project visual system (palette, type, spacing and components) |
 | [R18 — website UI research](docs/research/R18-website-ui-and-screen-inventory.md) | Competitor interface evidence, sitemap, screen inventory, actions and responsive layouts |
 | [AGENTS.md](AGENTS.md) | Research, evidence, privacy and development rules |

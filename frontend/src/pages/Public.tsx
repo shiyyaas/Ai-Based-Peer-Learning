@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Users, GraduationCap, Info, CheckCircle2 } from 'lucide-react'
 import { client, current } from '../services/client'
@@ -117,53 +117,56 @@ export function Landing() {
 export function Auth({ mode }: { mode: 'login' | 'register' | 'recover' }) {
   const register = mode === 'register',
     recover = mode === 'recover'
+  const [params] = useSearchParams()
+  const token = recover ? (params.get('token') ?? '') : ''
   const [error, setError] = useState(''),
-    [reset, setReset] = useState(''),
+    [sent, setSent] = useState(''),
     [busy, setBusy] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
   const navigate = useNavigate(),
     location = useLocation()
   const title = register ? 'Create account' : recover ? 'Reset Your Password' : 'Sign in'
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const values = formValues(e.currentTarget)
-    const email = (reset || values.email).trim().toLowerCase(),
-      password = values.password
     setError('')
-    if (!email.endsWith('@example.test'))
-      return setError('Use a fictional address ending in @example.test.')
-    if (recover && !reset) {
+    if (recover && !token) {
+      const email = values.email.trim().toLowerCase()
+      if (!email) return setError('Enter the email address for your account.')
       if (email !== values.confirmEmail.trim().toLowerCase())
         return setError('The email addresses must match.')
-      setReset(email)
+      setBusy(true)
+      const ok = await client.recover(email)
+      setBusy(false)
+      if (ok) setSent(email)
       return
     }
+    if (recover) {
+      if (!validPassword(values.password))
+        return setError('Use at least 8 characters, an uppercase letter and a number.')
+      if (values.password !== values.confirm) return setError('Passwords must match.')
+      setBusy(true)
+      const ok = await client.reset(token, values.password)
+      setBusy(false)
+      if (ok) navigate('/login', { replace: true })
+      return
+    }
+    const email = values.email.trim().toLowerCase(),
+      password = values.password
     if (register && !values.name.trim()) return setError('Enter a display name.')
-    if (register || recover) {
+    if (register) {
       if (!validPassword(password))
         return setError('Use at least 8 characters, an uppercase letter and a number.')
       if (password !== values.confirm) return setError('Passwords must match.')
     }
     setBusy(true)
-    timer.current = window.setTimeout(() => {
-      const input = { email, password }
-      const ok = register
-        ? client.register(values.name, input)
-        : recover
-          ? client.reset(input)
-          : client.login(input)
-      setBusy(false)
-      if (!ok) return
-      if (recover) return navigate('/login')
-      const me = current(client.snapshot())
-      navigate(
-        register
-          ? '/app/onboarding'
-          : location.state?.from || (me.role === 'admin' ? '/admin' : '/app'),
-        { replace: true },
-      )
-    }, 150)
+    const ok = register
+      ? await client.register(values.name, { email, password })
+      : await client.login({ email, password })
+    setBusy(false)
+    if (!ok) return
+    if (register) return navigate('/app/onboarding', { replace: true })
+    const me = current(client.snapshot())
+    navigate(location.state?.from || (me?.role === 'admin' ? '/admin' : '/app'), { replace: true })
   }
   return (
     <main
@@ -183,23 +186,29 @@ export function Auth({ mode }: { mode: 'login' | 'register' | 'recover' }) {
             {register
               ? 'Join CampusBridge to connect with learning peers and discover higher education courses.'
               : recover
-                ? 'Enter the email address associated with your student account to simulate a reset link.'
+                ? token
+                  ? 'Choose a new password for your CampusBridge account.'
+                  : 'Enter the email address for your account and we will send reset instructions.'
                 : 'Enter your student credentials to access your CampusBridge workspace.'}
           </p>
         </header>
-        <form key={reset} className="flex flex-col gap-4" onSubmit={submit}>
+        <form key={token} className="flex flex-col gap-4" onSubmit={submit}>
           {recover && (
             <>
               <h2 className="text-[26px] leading-8">Account Recovery</h2>
               <div role="status" className="banner">
                 <Info className="text-primary" size={20} />
-                {reset
-                  ? 'Demo link opened for ' + reset
-                  : 'Ready to simulate reset instructions. No email will be sent.'}
+                {token
+                  ? 'Reset link verified. Choose a new password below.'
+                  : sent
+                    ? 'If ' + sent + ' has an account, reset instructions are on their way.'
+                    : 'Enter your account email to receive reset instructions.'}
               </div>
             </>
           )}
-          <small>Development demo only. Use fictional details and a disposable password.</small>
+          {(register || token) && (
+            <small>Use a password you do not use anywhere else.</small>
+          )}
           {error && (
             <div className="banner text-danger" role="alert">
               {error}
@@ -210,31 +219,29 @@ export function Auth({ mode }: { mode: 'login' | 'register' | 'recover' }) {
               <input name="name" required maxLength={50} placeholder="Your name" />
             </Field>
           )}
-          {!reset && (
+          {!token && !sent && (
             <Field
               label={register ? 'Email address' : recover ? 'Email Address' : 'Email'}
               hint={
                 register
-                  ? 'Use a fictional @example.test email'
-                  : recover
-                    ? 'Use your demo email'
-                    : 'Use the email associated with your account'
+                  ? 'You will use this address to sign in'
+                  : 'Use the email associated with your account'
               }
             >
               <input
                 name="email"
                 type="email"
                 required
-                placeholder="student@example.test"
+                placeholder="you@example.com"
                 autoComplete="email"
               />
             </Field>
           )}
-          {recover && !reset ? (
+          {recover && !token && !sent ? (
             <Field label="Confirm Email" hint="Re-enter your email to prevent typos">
-              <input type="email" name="confirmEmail" required placeholder="student@example.test" />
+              <input type="email" name="confirmEmail" required placeholder="you@example.com" />
             </Field>
-          ) : (
+          ) : sent ? null : (
             <>
               {!register && !recover && (
                 <Link to="/recover" className="self-end text-sm">
@@ -243,9 +250,9 @@ export function Auth({ mode }: { mode: 'login' | 'register' | 'recover' }) {
               )}
               <Password
                 current={!register && !recover}
-                label={reset ? 'New password' : 'Password'}
+                label={token ? 'New password' : 'Password'}
               />
-              {(register || reset) && (
+              {(register || token) && (
                 <>
                   <div className="field text-sm text-muted">
                     {['At least 8 characters', 'Includes an uppercase letter and a number'].map(
@@ -281,9 +288,9 @@ export function Auth({ mode }: { mode: 'login' | 'register' | 'recover' }) {
               {busy
                 ? 'Please wait…'
                 : recover
-                  ? reset
+                  ? token
                     ? 'Reset password'
-                    : 'Send Reset Link'
+                    : 'Send reset link'
                   : title}
               <ArrowRight size={18} />
             </Button>
@@ -306,12 +313,12 @@ export function Auth({ mode }: { mode: 'login' | 'register' | 'recover' }) {
                 {register ? 'Sign in' : 'Create account'}
               </Link>
             </p>
-            {!register && (
+            {!register && import.meta.env.DEV && (
               <details className="text-sm">
-                <summary className="font-semibold text-primary">Demo accounts</summary>
+                <summary className="font-semibold text-primary">Seeded test accounts</summary>
                 <p>Student — student@example.test</p>
                 <p>Admin — admin@example.test</p>
-                <p>Demo password — {demoPassword}</p>
+                <p>Seeded password — {demoPassword}</p>
               </details>
             )}
           </>

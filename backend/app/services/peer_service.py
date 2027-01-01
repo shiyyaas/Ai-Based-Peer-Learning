@@ -1,0 +1,110 @@
+"""Peer discovery service: ranks candidates and shapes the response."""
+
+from __future__ import annotations
+
+from psycopg import Cursor
+
+from app.db import Principal
+from app.engines.peer_matching import Candidate, PeerWeights, rank
+from app.errors import not_found
+from app.repositories import peers as repo
+from app.services.profile_service import profile_dto
+
+
+def _candidate(profile: dict) -> Candidate:
+    return Candidate.from_profile(profile)
+
+
+def _connection_view(row: dict, viewer_id: str) -> dict | None:
+    status = row.get("connection_status")
+    if not status:
+        return None
+    return {
+        "id": str(row["connection_id"]),
+        "status": {"pending": "Pending", "accepted": "Accepted", "declined": "Declined",
+                   "cancelled": "Cancelled", "expired": "Expired"}.get(status, status.title()),
+        "direction": "outgoing" if str(row["connection_sender"]) == viewer_id else "incoming",
+    }
+
+
+def discover(
+    cur: Cursor,
+    principal: Principal,
+    *,
+    query: str = "",
+    subject: str = "",
+    limit: int = 30,
+    offset: int = 0,
+    weights: PeerWeights | None = None,
+) -> dict:
+    rows = repo.candidates(cur, principal.id, query=query, subject=subject, limit=limit, offset=offset)
+    blocked = repo.my_blocks(cur, principal.id)
+    me_profile = next((r for r in rows if str(r["id"]) == principal.id), None)
+    if me_profile is None:
+        from app.repositories import profiles as profile_repo
+        me_profile = profile_repo.get_profile(cur, principal.id) or {}
+    me = _candidate(profile_dto(me_profile))
+    candidates = [_candidate(profile_dto(row)) for row in rows if str(row["id"]) not in blocked]
+    by_id = {str(row["id"]): row for row in rows}
+
+    ranked = rank(me, candidates, k=limit, weights=weights or PeerWeights(),
+                  exclude=blocked, explore_slot=offset == 0,
+                  include_unmatched=bool(query))
+    results = []
+    for item in ranked:
+        row = by_id[item["peerId"]]
+        profile = profile_dto(row)
+        results.append({
+            "profile": profile,
+            "match": {
+                "score": item["score"],
+                "reasons": item["reasons"],
+                "teachesWhatIWant": item["teachesWhatIWant"],
+                "iTeachWhatTheyWant": item["iTeachWhatTheyWant"],
+                "mutual": item["mutual"],
+                "breakdown": item["breakdown"],
+            },
+            "connection": _connection_view(row, principal.id),
+        })
+    return {
+        "items": results,
+        "total": len(results),
+        "coldStart": not me.teaches,
+        "explanation": (
+            "You have not listed a subject you can teach yet, so results favour peers who "
+            "would benefit from your current subjects."
+            if not me.teaches else
+            "Ranked by reciprocal subject fit, level, availability, format and language."
+        ),
+    }
+
+
+def peer_detail(cur: Cursor, principal: Principal, peer_id: str) -> dict:
+    row = repo.peer_row(cur, principal.id, peer_id)
+    if not row:
+        raise not_found("Student")
+    from app.repositories import profiles as profile_repo
+    me_row = profile_repo.get_profile(cur, principal.id) or {}
+    me = _candidate(profile_dto(me_row))
+    other = _candidate(profile_dto(row))
+    ranked = rank(me, [other], k=1, explore_slot=False)
+    match = ranked[0] if ranked else {
+        "score": 0.0,
+        "reasons": ["No shared subjects listed yet."],
+        "teachesWhatIWant": [],
+        "iTeachWhatTheyWant": [],
+        "mutual": False,
+        "breakdown": {},
+    }
+    return {
+        "profile": profile_dto(row),
+        "match": {
+            "score": match["score"],
+            "reasons": match["reasons"],
+            "teachesWhatIWant": match["teachesWhatIWant"],
+            "iTeachWhatTheyWant": match["iTeachWhatTheyWant"],
+            "mutual": match["mutual"],
+            "breakdown": match["breakdown"],
+        },
+        "connection": _connection_view(row, principal.id),
+    }

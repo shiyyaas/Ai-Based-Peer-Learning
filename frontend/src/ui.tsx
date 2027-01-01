@@ -176,7 +176,7 @@ export function Password({
           type={show ? 'text' : 'password'}
           autoComplete={current ? 'current-password' : 'new-password'}
           className="!pr-12"
-          placeholder="Enter demo password"
+          placeholder={current ? 'Enter your current password' : 'Enter a password'}
         />
       </Field>
       <button

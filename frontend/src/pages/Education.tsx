@@ -21,30 +21,35 @@ import {
   types,
   qualifications,
   streams,
+  feeLabel,
+  annualFee,
 } from '../model'
 const base = '/app/education',
   preferences = base + '/preferences',
   saved = base + '/saved'
 const programme = (id: string) => base + '/programmes/' + id
 const school = (id: string) => base + '/institutions/' + id
-const districts = ['North West', 'Yorkshire', 'Greater London']
 const districtOptions = (records: RecordEntry[]) => [
   ...new Set([
-    ...districts,
     ...records
       .filter((r) => r.kind === 'Institutions' && available(records, r))
       .map((r) => r.location.split(',').at(-1)?.trim() ?? '')
       .filter(Boolean),
   ]),
 ]
-const budgets = ['Up to £10,000 / year', 'Up to £20,000 / year', 'No budget cap']
 const sorts = ['Eligibility first', 'Alphabetical', 'Duration']
 const tabs = ['Recommended for you', 'Explore']
 function Demo() {
+  const data = useData(),
+    fees = data.records.some((r) => r.kind === 'Programmes and Offerings' && r.fee !== null)
   return (
     <div className="banner">
       <Info size={18} className="text-primary" />
-      Illustrative catalogue and rules. Fees are unknown. Check official sources before applying.
+      Illustrative catalogue and rules.{' '}
+      {fees
+        ? 'Fees are copied from sample prospectuses; confirm them with the institution.'
+        : 'Fees are unknown.'}{' '}
+      Check official sources before applying.
     </div>
   )
 }
@@ -98,7 +103,9 @@ function ProgrammeCard({ entry: r }: { entry: RecordEntry }) {
           {r.duration}
         </div>
         <div className="field">
-          <small>Tuition fee</small>Unknown
+          <small>Tuition fee</small>
+          {feeLabel(r)}
+          {r.fee === null && r.feeNotes && <small className="block">{r.feeNotes}</small>}
         </div>
       </div>
       <p className="text-sm">{v.reason}</p>
@@ -131,9 +138,10 @@ export function Discovery() {
     .filter((r) => r.kind === 'Programmes and Offerings' && available(data.records, r))
     .filter((r) => {
       const parent = institution(data.records, r)!
-      const { query, level, subject, district, type } = applied
+      const { query, level, subject, district, type, budget } = applied
       return (
         (!level || r.level === level) &&
+        (!budget || annualFee(r) === null || annualFee(r)! <= Number(budget)) &&
         (!subject || r.name.includes(subject) || r.subjects.includes(subject)) &&
         (!district || parent.location.includes(district)) &&
         (!type || parent.type === type) &&
@@ -223,13 +231,14 @@ export function Discovery() {
             value={filters.type}
             set={change('type')}
           />
-          <Select
-            label="Annual budget"
-            options={budgets}
-            empty="Any budget"
-            value={filters.budget}
-            set={change('budget')}
-          />
+          <Field label="Annual budget (₹)">
+            <input
+              inputMode="numeric"
+              placeholder="Any budget"
+              value={filters.budget}
+              onChange={(e) => change('budget')(e.target.value.replace(/\D/g, ''))}
+            />
+          </Field>
         </div>
         <div className="between">
           <div className="row">
@@ -259,8 +268,12 @@ export function Discovery() {
         </div>
       </form>
       <Demo />
-      {(applied.budget || data.academic.budget) && (
-        <small>Budget fit is unknown until fee information is available.</small>
+      {applied.budget && (
+        <small>
+          Budget excludes only programmes whose published fee is above ₹
+          {Number(applied.budget).toLocaleString('en-IN')}. Programmes without a published fee
+          stay visible.
+        </small>
       )}
       <div className="between">
         <small>
@@ -357,8 +370,8 @@ export function Qualifications() {
         <section id="step-0" className="stack gap-4 outlined">
           <h2>Step 1 — Academic background</h2>
           <p>
-            Use fictional values. Missing fields may leave eligibility undetermined. Academic inputs
-            reset on reload.
+            Use fictional values. Missing fields may leave eligibility undetermined. These details
+            are stored on your account and never shown on your peer profile.
           </p>
           <div className="three">
             {fields('qualification', 'Current or completed qualification', qualifications)}
@@ -387,7 +400,14 @@ export function Qualifications() {
             {text('course', 'Preferred courses & subjects')}
             {text('interest', 'Areas of interest')}
             {fields('district', 'Preferred district', districtOptions(data.records))}
-            {fields('budget', 'Annual tuition budget', budgets)}
+            <Field label="Annual tuition budget (₹)">
+              <input
+                inputMode="numeric"
+                placeholder="e.g. 60000"
+                value={a.budget}
+                onChange={(e) => change('budget')(e.target.value.replace(/\D/g, ''))}
+              />
+            </Field>
             {fields('type', 'Institution type', types)}
           </div>
         </section>
@@ -574,15 +594,19 @@ export function Programme() {
           <Verdict status={v.status} />
         </div>
         <div className="rule grid grid-cols-2 md:grid-cols-4 gap-4">
-          {['Qualification level', 'Duration', 'Tuition fee', 'Demo information source'].map(
-            (s, i) => (
-              <div className="soft field" key={s}>
-                <small>{s}</small>
-                <b>{[r.level, r.duration, 'Unknown', r.source][i]}</b>
-              </div>
-            ),
-          )}
+          {[
+            ['Qualification level', r.level],
+            ['Duration', r.duration],
+            ['Tuition fee', feeLabel(r)],
+            ['Demo information source', r.source],
+          ].map(([label, value]) => (
+            <div className="soft field" key={label}>
+              <small>{label}</small>
+              <b>{value}</b>
+            </div>
+          ))}
         </div>
+        {r.fee === null && r.feeNotes && <small>{r.feeNotes}</small>}
       </div>
       <div className="grid lg:grid-cols-12 gap-6">
         <article className="panel lg:col-span-7 md:p-8 gap-6">
@@ -590,10 +614,12 @@ export function Programme() {
           <p>{r.description || 'No overview supplied.'}</p>
           <h2 className="rule">Eligibility requirements</h2>
           <p>
-            {r.qualification} with at least {r.marks}%
+            {r.qualification}
+            {r.marks ? ` with at least ${r.marks}%` : ''}
           </p>
           <p>Required subjects: {r.subjects}</p>
           {r.exam && <p>Entrance examination: {r.exam}</p>}
+          {r.ruleText && <blockquote className="soft">{r.ruleText}</blockquote>}
           <small>Sample source — {r.url}</small>
         </article>
         <article className="panel lg:col-span-5 md:p-8">
@@ -633,7 +659,7 @@ export function Saved() {
   }
   return (
     <Page
-      title="Saved preferences"
+      title="Saved choices"
       description="Organise your personal higher-education shortlist by priority."
       actions={
         <div className="row">
@@ -669,7 +695,9 @@ export function Saved() {
               <p>
                 {parent?.name} · {parent?.location}
               </p>
-              <small>Demo academic year: {r.year} · Fee unknown</small>
+              <small>
+                Demo academic year: {r.year} · Fee {feeLabel(r).toLowerCase()}
+              </small>
             </div>
             <div className="row gap-2">
               <Button
@@ -713,7 +741,7 @@ export function Saved() {
           close={() => ask('')}
           action={() => {
             set(ids.filter((id) => id !== remove))
-            client.reorder(ids.filter((id) => id !== remove))
+            client.unsave(remove)
           }}
         />
       )}

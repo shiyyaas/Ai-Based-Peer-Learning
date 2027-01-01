@@ -1,0 +1,77 @@
+-- Reference data: canonical subjects, languages and availability slots.
+-- Idempotent so it can be re-applied on an existing database.
+
+insert into public.subjects (name, category, scope) values
+  ('Mathematics', 'mathematics', 'both'),
+  ('Physics', 'science', 'both'),
+  ('Chemistry', 'science', 'both'),
+  ('Biology', 'science', 'school'),
+  ('Computer Science', 'computing', 'both'),
+  ('Computer Application', 'computing', 'school'),
+  ('English', 'language', 'both'),
+  ('Malayalam', 'language', 'school'),
+  ('Hindi', 'language', 'school'),
+  ('Sanskrit', 'language', 'school'),
+  ('Arabic', 'language', 'school'),
+  ('Urdu', 'language', 'school'),
+  ('French', 'language', 'both'),
+  ('German', 'language', 'both'),
+  ('Economics', 'commerce', 'both'),
+  ('Business Studies', 'commerce', 'school'),
+  ('Accountancy', 'commerce', 'both'),
+  ('History', 'humanities', 'school'),
+  ('Political Science', 'humanities', 'both'),
+  ('Geography', 'humanities', 'school'),
+  ('Statistics', 'mathematics', 'both'),
+  ('Psychology', 'humanities', 'both'),
+  ('Sociology', 'humanities', 'both'),
+  ('Geology', 'science', 'school'),
+  ('Home Science', 'science', 'school'),
+  ('Environmental Science', 'science', 'both'),
+  ('Fine Arts', 'humanities', 'school'),
+  ('Python Programming', 'computing', 'higher_ed'),
+  ('Data Structures', 'computing', 'higher_ed'),
+  ('Algorithms', 'computing', 'higher_ed'),
+  ('Databases', 'computing', 'higher_ed'),
+  ('Operating Systems', 'computing', 'higher_ed'),
+  ('Computer Networks', 'computing', 'higher_ed'),
+  ('Discrete Mathematics', 'mathematics', 'higher_ed'),
+  ('Linear Algebra', 'mathematics', 'higher_ed'),
+  ('Calculus', 'mathematics', 'higher_ed'),
+  ('Probability Theory', 'mathematics', 'higher_ed'),
+  ('Machine Learning', 'computing', 'higher_ed'),
+  ('Data Science', 'computing', 'higher_ed'),
+  ('Web Development', 'computing', 'higher_ed'),
+  ('Digital Electronics', 'computing', 'higher_ed'),
+  ('Microprocessors', 'computing', 'higher_ed'),
+  ('Thermodynamics', 'science', 'higher_ed'),
+  ('Mechanics', 'science', 'higher_ed'),
+  ('Organic Chemistry', 'science', 'higher_ed'),
+  ('Inorganic Chemistry', 'science', 'higher_ed'),
+  ('Physical Chemistry', 'science', 'higher_ed'),
+  ('Microeconomics', 'commerce', 'higher_ed'),
+  ('Financial Accounting', 'commerce', 'higher_ed'),
+  ('Business Law', 'commerce', 'higher_ed')
+on conflict (name) do nothing;
+
+insert into public.languages (code, name) values
+  ('en', 'English'),
+  ('ml', 'Malayalam'),
+  ('hi', 'Hindi'),
+  ('ta', 'Tamil'),
+  ('kn', 'Kannada'),
+  ('ar', 'Arabic'),
+  ('sa', 'Sanskrit'),
+  ('fr', 'French'),
+  ('de', 'German'),
+  ('es', 'Spanish'),
+  ('ur', 'Urdu')
+on conflict (code) do nothing;
+
+insert into public.availability_slots (label, sort_order) values
+  ('Weekday evenings', 1),
+  ('Weekday mornings', 2),
+  ('Weekend afternoons', 3),
+  ('Saturday mornings', 4),
+  ('Flexible schedule', 5)
+on conflict (label) do nothing;
