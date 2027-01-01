@@ -71,13 +71,27 @@ def test_registration_survives_an_unreachable_mail_server(client, monkeypatch):
     assert created.status_code == 201, created.text
     assert created.json()["requiresVerification"] is True
 
-    # The mail server is down, so the message stays queued with its error
-    # instead of failing the registration the student just completed.
+    # The registration succeeds and the message is queued, never lost.
+    with connect() as conn, conn.cursor() as cur:
+        row = fetchone(cur, "select sent_at, attempts from public.email_outbox "
+                            "where recipient = %s", (email,))
+    assert row["sent_at"] is None
+
+    # Delivery runs off the request path; the retry path records the failure.
+    from app import notifications
+    from app.db import Database
+    db = Database(get_settings().database_url)
+    db.open()
+    try:
+        notifications.flush(db, get_settings())
+    finally:
+        db.close()
     with connect() as conn, conn.cursor() as cur:
         row = fetchone(cur, "select sent_at, attempts, last_error from public.email_outbox "
                             "where recipient = %s", (email,))
     assert row["sent_at"] is None
-    assert row["attempts"] == 1
+    # The worker may already have tried once; the retry records the failure.
+    assert row["attempts"] >= 1
     assert row["last_error"]
 
 

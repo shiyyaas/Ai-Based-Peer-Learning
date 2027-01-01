@@ -79,10 +79,9 @@ def public_db(request: Request) -> Iterator[Cursor]:
 def service_db(request: Request) -> Iterator[Cursor]:
     with database(request).service() as cur:
         yield cur
-    if notifications.take_queued():
-        # The transaction above has committed, so any link handed out by this
-        # request now points at a row that exists.
-        notifications.flush(database(request), get_settings())
+    # The transaction above has committed, so anything this request queued is
+    # visible; a background drain sends it without delaying the response.
+    notifications.dispatch(database(request), get_settings())
 
 
 def admin_principal(principal: Principal = Depends(current_principal)) -> Principal:

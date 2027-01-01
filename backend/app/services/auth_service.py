@@ -116,16 +116,14 @@ def _store_token(cur: Cursor, profile_id: str, kind: str, ttl_minutes: int) -> s
     return token
 
 
-def _send(cur: Cursor, settings: Settings, recipient: str, subject: str, body: str) -> None:
+def _send(cur: Cursor, recipient: str, subject: str, body: str) -> None:
     """Queue the message inside the caller's transaction.
 
-    Delivery happens after that transaction commits (deps.service_db flushes the
-    queue), so a rollback can never leave a student holding a link whose
-    auth_tokens row does not exist. scripts/flush_email.py retries whatever a
-    transport failure leaves behind.
+    Delivery happens after that transaction commits, on the background worker or
+    the retry script, so a rollback can never leave a student holding a link
+    whose auth_tokens row does not exist.
     """
     notifications.enqueue(cur, recipient, subject, body)
-    notifications.mark_queued()
 
 
 def _issue(cur: Cursor, settings: Settings, profile_id: str, email: str, role: str,
@@ -174,7 +172,7 @@ def register(cur: Cursor, settings: Settings, payload: RegisterIn) -> dict:
     if settings.require_email_verification:
         verify_token = _store_token(cur, profile_id, "verify_email", 24 * 60)
         _send(
-            cur, settings, email, "Verify your CampusBridge email",
+            cur, email, "Verify your CampusBridge email",
             f"Open {settings.frontend_url}/verify?token={verify_token} to confirm your email.",
         )
     elif settings.auth_provider == "local":
@@ -311,7 +309,7 @@ def forgot_password(cur: Cursor, settings: Settings, email: str) -> None:
         return  # never reveal whether an address exists
     token = _store_token(cur, str(row["id"]), "reset_password", 60)
     _send(
-        cur, settings, email, "Reset your CampusBridge password",
+        cur, email, "Reset your CampusBridge password",
         f"Open {settings.frontend_url}/recover?token={token} to choose a new password. "
         "The link expires in 60 minutes.",
     )
@@ -369,7 +367,7 @@ def resend_verification(cur: Cursor, settings: Settings, email: str) -> None:
     if row and row["email_confirmed_at"]:
         return
     token = _store_token(cur, str(user["id"]), "verify_email", 24 * 60)
-    _send(cur, settings, email, "Verify your CampusBridge email",
+    _send(cur, email, "Verify your CampusBridge email",
           f"Open {settings.frontend_url}/verify?token={token} to confirm your email.")
 
 

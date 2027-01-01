@@ -1,15 +1,20 @@
-"""Outgoing email: enqueue with the request, then deliver.
+"""Outgoing email: enqueue with the request, then deliver off the request path.
 
 Every message is written to ``public.email_outbox`` inside the caller's
-transaction, so a mail cannot be lost when a request rolls back. Delivery then
-happens through SMTP when it is configured; without SMTP the row simply stays
-queued, which is what development and the demo rely on.
+transaction, so a mail cannot be lost when a request rolls back and no link is
+handed out before the row that backs it commits. Delivery runs on a background
+thread (or from ``scripts/flush_email.py``), because an unreachable SMTP host
+must never hold a request open. Without SMTP the rows simply stay queued, which
+is what development and the demo rely on.
 """
 
 from __future__ import annotations
 
+import contextlib
 import logging
+import queue
 import smtplib
+import threading
 from email.message import EmailMessage
 
 from psycopg import Cursor
@@ -21,24 +26,11 @@ log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 5
 
-# Set when a request queued mail, so the request can flush it once its
-# transaction has committed. Sending inside the transaction would hand out a
-# link whose auth_tokens row a later rollback deletes. A plain module flag is
-# deliberate: FastAPI runs the two halves of a sync dependency in different
-# threadpool context copies, so a ContextVar set while handling the request is
-# invisible afterwards.
-_queued = False
-
-
-def mark_queued() -> None:
-    global _queued
-    _queued = True
-
-
-def take_queued() -> bool:
-    global _queued
-    queued, _queued = _queued, False
-    return queued
+# At most one flush is ever pending: a job drains the whole queue, so requests
+# that arrive while it runs only need to know that a drain is already coming.
+_jobs: queue.Queue = queue.Queue(maxsize=1)
+_worker: threading.Thread | None = None
+_worker_lock = threading.Lock()
 
 
 def enqueue(cur: Cursor, recipient: str, subject: str, body: str) -> str:
@@ -120,3 +112,40 @@ def flush(db: Database, settings: Settings, limit: int = 50) -> tuple[int, int]:
             else:
                 failed += 1
     return sent, failed
+
+
+def _drain(db: Database, settings: Settings) -> None:
+    try:
+        while True:
+            sent, failed = flush(db, settings)
+            if sent == 0 or failed:
+                # Nothing left, or the transport is failing: stop instead of
+                # spinning against a dead SMTP host.
+                break
+    except Exception:  # a background drain must never kill the worker
+        log.exception("mail flush failed")
+    finally:
+        _jobs.task_done()
+
+
+def dispatch(db: Database, settings: Settings) -> None:
+    """Start a background drain if one is not already queued.
+
+    Called after a request commits, so the message it queued is visible. The
+    request returns immediately: SMTP timeouts belong to the worker.
+    """
+    if not configured(settings):
+        return
+    global _worker
+    with _worker_lock:
+        if _worker is None or not _worker.is_alive():
+            _worker = threading.Thread(target=_work, name="mail-flush", daemon=True)
+            _worker.start()
+    with contextlib.suppress(queue.Full):
+        _jobs.put_nowait((db, settings))
+
+
+def _work() -> None:
+    while True:
+        db, settings = _jobs.get()
+        _drain(db, settings)
