@@ -117,15 +117,15 @@ def _store_token(cur: Cursor, profile_id: str, kind: str, ttl_minutes: int) -> s
 
 
 def _send(cur: Cursor, settings: Settings, recipient: str, subject: str, body: str) -> None:
-    """Queue the message, then try to deliver it before the request returns.
+    """Queue the message inside the caller's transaction.
 
-    The row is written in the caller's transaction, so nothing is lost if the
-    request rolls back. Delivery is best effort: a transport failure leaves the
-    message queued with its error for scripts/flush_email.py to retry, and never
-    fails the registration or recovery the student asked for.
+    Delivery happens after that transaction commits (deps.service_db flushes the
+    queue), so a rollback can never leave a student holding a link whose
+    auth_tokens row does not exist. scripts/flush_email.py retries whatever a
+    transport failure leaves behind.
     """
-    outbox_id = notifications.enqueue(cur, recipient, subject, body)
-    notifications.deliver(cur, settings, outbox_id, recipient, subject, body)
+    notifications.enqueue(cur, recipient, subject, body)
+    notifications.mark_queued()
 
 
 def _issue(cur: Cursor, settings: Settings, profile_id: str, email: str, role: str,

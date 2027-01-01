@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends
 from psycopg import Cursor
 
 from app.db import Principal
+from app.formatting import clock
 from app.deps import current_principal, user_db
 from app.repositories import admin as admin_repo
 from app.repositories import messaging as messaging_repo
@@ -33,12 +34,6 @@ def action_day(value) -> str:
 router = APIRouter(tags=["workspace"])
 
 PEER_FIELDS = ("peerName", "peerAvatar", "peerCourse")
-
-
-def _clock(value: datetime | None) -> str:
-    if not value:
-        return ""
-    return value.astimezone().strftime("%-I:%M %p")
 
 
 def _request_row(row: dict, viewer_id: str) -> dict:
@@ -90,11 +85,12 @@ def snapshot(
             cur, str(conversation["id"]), limit=MESSAGE_PAGE_SIZE
         ):
             messages.append({
+                "id": str(message["id"]),
                 "peer": str(conversation["peer_id"]),
                 "owner": principal.id,
                 "fromMe": str(message["sender_id"]) == principal.id,
                 "text": message["body"],
-                "time": _clock(message["created_at"]),
+                "time": clock(message["created_at"]),
                 "createdAt": message["created_at"].isoformat(),
             })
 

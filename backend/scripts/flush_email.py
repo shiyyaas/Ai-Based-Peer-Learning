@@ -4,9 +4,9 @@ Run from cron (or by hand) where SMTP is configured:
 
     python -m scripts.flush_email
 
-Rows are written to public.email_outbox inside the request that needs them; a
-transport failure leaves them queued with the error, so this is the only place
-that needs to know about retries.
+Rows are written to public.email_outbox inside the request that needs them and
+delivered once that request commits; this script is the retry path for anything
+a transport failure left behind.
 """
 
 from __future__ import annotations
@@ -22,17 +22,9 @@ def main() -> int:
         print("SMTP_HOST is not set; nothing to deliver.")
         return 0
     db = Database(settings.database_url)
-    sent = failed = 0
+    db.open()
     try:
-        with db.service() as cur:
-            for row in notifications.pending(cur):
-                if notifications.deliver(
-                    cur, settings, str(row["id"]), row["recipient"],
-                    row["subject"], row["body"],
-                ):
-                    sent += 1
-                else:
-                    failed += 1
+        sent, failed = notifications.flush(db, settings)
     finally:
         db.close()
     print(f"sent {sent}, still queued {failed}")

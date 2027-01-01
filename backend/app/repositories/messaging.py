@@ -62,13 +62,19 @@ where m.conversation_id = %(conversation)s and m.deleted_at is null
 
 
 def list_messages(cur: Cursor, conversation_id: str, *, limit: int = 100,
-                  before: str | None = None) -> list[dict]:
+                  before: str | None = None, before_id: str | None = None) -> list[dict]:
     sql = MESSAGE_SQL
     params: dict = {"conversation": conversation_id, "limit": limit}
-    if before:
+    if before and before_id:
+        # Row-wise comparison keeps messages that share the boundary timestamp
+        # from being skipped between pages.
+        sql += " and (m.created_at, m.id) < (%(before)s, %(before_id)s)"
+        params["before"] = before
+        params["before_id"] = before_id
+    elif before:
         sql += " and m.created_at < %(before)s"
         params["before"] = before
-    sql += " order by m.created_at desc limit %(limit)s"
+    sql += " order by m.created_at desc, m.id desc limit %(limit)s"
     cur.execute(sql, params)
     return list(reversed(cur.fetchall()))
 

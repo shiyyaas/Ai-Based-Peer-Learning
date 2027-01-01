@@ -81,6 +81,7 @@ export type Request = {
   programme?: string
 }
 export type Message = {
+  id?: string
   peer: string
   owner: string
   fromMe: boolean

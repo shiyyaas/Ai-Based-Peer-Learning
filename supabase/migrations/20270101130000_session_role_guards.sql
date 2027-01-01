@@ -61,6 +61,11 @@ begin
   if not (old.status = 'pending' and new.status in ('accepted', 'declined', 'cancelled', 'expired')) then
     raise exception 'invalid request transition from % to %', old.status, new.status using errcode = '42501';
   end if;
+  -- The deadline is enforced here as well as in the API, so a client talking to
+  -- the database directly cannot accept an invitation that has already lapsed.
+  if new.status = 'accepted' and old.expires_at <= now() then
+    raise exception 'this invitation has expired' using errcode = '42501';
+  end if;
   return new;
 end;
 $$;

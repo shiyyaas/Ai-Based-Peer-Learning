@@ -15,10 +15,30 @@ from email.message import EmailMessage
 from psycopg import Cursor
 
 from app.config import Settings
+from app.db import Database
 
 log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 5
+
+# Set when a request queued mail, so the request can flush it once its
+# transaction has committed. Sending inside the transaction would hand out a
+# link whose auth_tokens row a later rollback deletes. A plain module flag is
+# deliberate: FastAPI runs the two halves of a sync dependency in different
+# threadpool context copies, so a ContextVar set while handling the request is
+# invisible afterwards.
+_queued = False
+
+
+def mark_queued() -> None:
+    global _queued
+    _queued = True
+
+
+def take_queued() -> bool:
+    global _queued
+    queued, _queued = _queued, False
+    return queued
 
 
 def enqueue(cur: Cursor, recipient: str, subject: str, body: str) -> str:
@@ -76,9 +96,27 @@ def deliver(cur: Cursor, settings: Settings, outbox_id: str, recipient: str,
 
 
 def pending(cur: Cursor, limit: int = 50) -> list[dict]:
+    # SKIP LOCKED lets a cron run and a request-level flush work side by side
+    # without either sending the same message twice.
     cur.execute(
         "select id, recipient, subject, body from public.email_outbox "
-        "where sent_at is null and attempts < %s order by created_at limit %s",
+        "where sent_at is null and attempts < %s order by created_at limit %s "
+        "for update skip locked",
         (MAX_ATTEMPTS, limit),
     )
     return cur.fetchall()
+
+
+def flush(db: Database, settings: Settings, limit: int = 50) -> tuple[int, int]:
+    """Deliver queued mail from a privileged session of its own."""
+    if not configured(settings):
+        return 0, 0
+    sent = failed = 0
+    with db.service() as cur:
+        for row in pending(cur, limit):
+            if deliver(cur, settings, str(row["id"]), row["recipient"],
+                       row["subject"], row["body"]):
+                sent += 1
+            else:
+                failed += 1
+    return sent, failed

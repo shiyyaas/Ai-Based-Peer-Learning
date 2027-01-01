@@ -115,12 +115,15 @@ def test_member_cannot_move_their_row_into_another_conversation(seeded):
             [(other, seeded["bob"]), (other, seeded["carol"])],
         )
 
-    with as_profile(profile_id=seeded["bob"]) as cur:
+    # Committed, so the membership rows this test tries to move really exist.
+    with as_profile(profile_id=seeded["bob"], commit=True) as cur:
         cur.execute("update public.connection_requests set status = 'accepted' where id = %s",
                     (seeded["request"],))
     with connect() as conn, conn.cursor() as cur:
         mine = str(value(cur, "select id from public.conversations where request_id = %s",
                          (seeded["request"],)))
+        assert value(cur, "select count(*) from public.conversation_members "
+                          "where conversation_id = %s and profile_id = %s", (mine, seeded["alice"])) == 1
 
     # Joining another student's conversation would hand over its whole history.
     # The column grant refuses it first; the guard trigger is the second line of
@@ -322,3 +325,17 @@ def test_student_cannot_write_audit_entries(seeded):
                 "select public.record_audit(%s, 'profile.delete', 'profile', %s, null, null)",
                 (seeded["alice"], seeded["alice"]),
             )
+
+
+def test_expired_invitation_cannot_be_accepted(seeded):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("update public.connection_requests "
+                    "set expires_at = now() - interval '1 day' where id = %s",
+                    (seeded["request"],))
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with as_profile(profile_id=seeded["bob"]) as cur:
+            cur.execute("update public.connection_requests set status = 'accepted' "
+                        "where id = %s", (seeded["request"],))
+    with connect() as conn, conn.cursor() as cur:
+        assert value(cur, "select status::text from public.connection_requests where id = %s",
+                     (seeded["request"],)) == "pending"

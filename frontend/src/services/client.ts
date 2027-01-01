@@ -63,7 +63,7 @@ export interface Client {
   request(peer: string, subject: string, text: string, programme?: string): Promise<boolean>
   respond(id: string, status: 'Accepted' | 'Declined' | 'Cancelled'): Promise<boolean>
   send(peer: string, text: string): Promise<boolean>
-  history(peer: string, before: string): Promise<Message[]>
+  history(peer: string, before: string, beforeId?: string): Promise<Message[]>
   block(peer: string, blocked: boolean): Promise<boolean>
   report(peer: string, context: string, category: string, text: string): Promise<boolean>
   academic(values: Academic): Promise<boolean>
@@ -178,6 +178,7 @@ function toRequest(dto: RequestDTO): Request {
 
 function toMessage(dto: MessageDTO): Message {
   return {
+    id: dto.id,
     peer: dto.peer,
     owner: dto.owner,
     fromMe: dto.fromMe,
@@ -429,23 +430,31 @@ function store(): Client {
         return result.message
       })
     },
-    async history(peer, before) {
+    async history(peer, before, beforeId) {
       const conversation = state.conversations.find((item) => item.peer === peer)
       if (!conversation) return []
-      const page = await api.get<{
-        items: { id: string; fromMe: boolean; body: string; createdAt: string }[]
-      }>(`/conversations/${conversation.id}/messages?before=${encodeURIComponent(before)}`)
-      return page.items.map((item) => ({
-        peer,
-        owner: state.session,
-        fromMe: item.fromMe,
-        text: item.body,
-        time: new Date(item.createdAt).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        createdAt: item.createdAt,
-      }))
+      try {
+        const response = await api.get<{
+          items: { id: string; fromMe: boolean; body: string; createdAt: string; time: string }[]
+        }>(
+          `/conversations/${conversation.id}/messages?before=${encodeURIComponent(before)}` +
+            (beforeId ? `&beforeId=${encodeURIComponent(beforeId)}` : ''),
+        )
+        return response.items.map((item) => ({
+          id: item.id,
+          peer,
+          owner: state.session,
+          fromMe: item.fromMe,
+          text: item.body,
+          time: item.time,
+          createdAt: item.createdAt,
+        }))
+      } catch (error) {
+        // Show the failure in the workspace banner; the caller still gets the
+        // rejection so it can stop its spinner.
+        fail(error)
+        throw error
+      }
     },
     send(peer, text) {
       return act(async () => {
@@ -547,7 +556,9 @@ function store(): Client {
 
 export const client = store()
 
-if (hasSession()) void client.refresh()
+// Always run the first load: without a session it publishes the signed-out
+// state, which is what stops the workspace shell sitting on its loader.
+void client.refresh()
 
 export const useData = () => useSyncExternalStore(client.subscribe, client.snapshot)
 

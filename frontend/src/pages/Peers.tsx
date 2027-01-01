@@ -35,6 +35,10 @@ import { match, discoverable } from '../services/recommendations'
 // The snapshot and the thread view both open with this many messages per
 // conversation; the "Load earlier messages" button pages back from there.
 const MESSAGE_PAGE = 50
+// Server ids are the only stable identity a message has; the fallback covers
+// rows the snapshot sends without one.
+const sameMessage = (a: Message, b: Message) =>
+  a.id && b.id ? a.id === b.id : a.createdAt === b.createdAt && a.text === b.text && a.fromMe === b.fromMe
 function RequestActions({ request: r }: { request: Request }) {
   return (
     <div className="row gap-2">
@@ -699,20 +703,45 @@ export function Messages() {
   const peers = visible(data)
   const peer = peers.find((p) => p.id === r?.peer)
   const messages = data.messages.filter((m) => m.owner === data.session)
-  const [older, setOlder] = useState<Message[]>([])
+  // Pages are tagged with the conversation they belong to, so switching threads
+  // starts clean without an effect that resets state.
+  const [pages, setPages] = useState<{ peer?: string; items: Message[]; exhausted: boolean }>({
+    items: [],
+    exhausted: false,
+  })
   const [paging, setPaging] = useState(false)
+  const older = pages.peer === peer?.id ? pages.items : []
+  const exhausted = pages.peer === peer?.id && pages.exhausted
   const thread = [
     ...older.filter((m) => m.peer === peer?.id),
     ...messages.filter((m) => m.peer === peer?.id),
   ]
-  const first = thread[0]?.createdAt
-  const canPage = Boolean(first) && thread.length >= MESSAGE_PAGE && !paging
+  const oldest = thread[0]
+  const first = oldest?.createdAt
+  const canPage = Boolean(first) && !exhausted && !paging && thread.length >= MESSAGE_PAGE
   const loadEarlier = async () => {
     if (!peer || !first) return
+    const box = threadBox.current
+    const before = box?.scrollHeight ?? 0
     setPaging(true)
     try {
-      const page = await client.history(peer.id, first)
-      setOlder((current) => [...page.filter((m) => !current.some((o) => o.createdAt === m.createdAt)), ...current])
+      const page = await client.history(peer.id, first, oldest?.id)
+      setPages((current) => {
+        const mine = current.peer === peer.id ? current.items : []
+        return {
+          peer: peer.id,
+          // A short page means the conversation has no older messages left.
+          exhausted: page.length < MESSAGE_PAGE,
+          items: [...page.filter((m) => !mine.some((o) => sameMessage(o, m))), ...mine],
+        }
+      })
+      // Prepending pushes the text down; give the reader back the height the
+      // new page added so their place in the thread does not move.
+      if (box) requestAnimationFrame(() => {
+        box.scrollTop += box.scrollHeight - before
+      })
+    } catch {
+      /* client.history already reported the failure */
     } finally {
       setPaging(false)
     }
@@ -721,6 +750,7 @@ export function Messages() {
   // an earlier page must leave the reader where they were.
   const newest = messages.filter((m) => m.peer === peer?.id).length
   const box = useRef<HTMLDivElement>(null)
+  const threadBox = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
   }, [newest, peer])
@@ -810,7 +840,10 @@ export function Messages() {
             </header>
             <div
               className="flex-1 p-4 md:p-6 stack gap-4 overflow-auto max-h-[60dvh] min-h-64"
-              ref={box}
+              ref={(node) => {
+                box.current = node
+                threadBox.current = node
+              }}
               aria-live="polite"
             >
               <small className="text-center">{dateLabel(today())}</small>

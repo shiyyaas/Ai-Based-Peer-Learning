@@ -10,6 +10,7 @@ from threading import Lock
 from fastapi import Depends, Request
 from psycopg import Cursor
 
+from app import notifications
 from app.config import Settings, get_settings
 from app.db import Database, Principal
 from app.errors import AppError, forbidden
@@ -78,6 +79,10 @@ def public_db(request: Request) -> Iterator[Cursor]:
 def service_db(request: Request) -> Iterator[Cursor]:
     with database(request).service() as cur:
         yield cur
+    if notifications.take_queued():
+        # The transaction above has committed, so any link handed out by this
+        # request now points at a row that exists.
+        notifications.flush(database(request), get_settings())
 
 
 def admin_principal(principal: Principal = Depends(current_principal)) -> Principal:

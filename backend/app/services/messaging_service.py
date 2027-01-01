@@ -6,6 +6,7 @@ from psycopg import Cursor
 
 from app.db import Principal
 from app.errors import forbidden, not_found
+from app.formatting import clock
 from app.repositories import messaging as repo
 
 
@@ -50,9 +51,11 @@ def get_conversation(cur: Cursor, principal: Principal, conversation_id: str) ->
 
 
 def list_messages(cur: Cursor, principal: Principal, conversation_id: str, *,
-                  limit: int = 100, before: str | None = None) -> dict:
+                  limit: int = 100, before: str | None = None,
+                  before_id: str | None = None) -> dict:
     get_conversation(cur, principal, conversation_id)
-    rows = repo.list_messages(cur, conversation_id, limit=limit, before=before)
+    rows = repo.list_messages(cur, conversation_id, limit=limit, before=before,
+                              before_id=before_id)
     return {
         "items": [
             {
@@ -63,6 +66,7 @@ def list_messages(cur: Cursor, principal: Principal, conversation_id: str, *,
                 "senderName": row["sender_name"],
                 "body": row["body"],
                 "createdAt": row["created_at"].isoformat(),
+                "time": clock(row["created_at"]),
             }
             for row in rows
         ]

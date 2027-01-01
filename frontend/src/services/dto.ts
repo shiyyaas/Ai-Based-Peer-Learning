@@ -62,6 +62,7 @@ export type RequestDTO = {
 }
 
 export type MessageDTO = {
+  id?: string
   peer: string
   owner: string
   fromMe: boolean

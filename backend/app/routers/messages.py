@@ -64,11 +64,12 @@ def list_messages(
     conversation_id: str,
     limit: int = Query(default=MESSAGE_PAGE_SIZE, ge=1, le=200),
     before: str | None = Query(default=None),
+    beforeId: str | None = Query(default=None),  # noqa: N803 - matches the client contract
     principal: Principal = Depends(current_principal),
     cur: Cursor = Depends(user_db),
 ) -> dict:
     return messaging_service.list_messages(
-        cur, principal, conversation_id, limit=limit, before=before
+        cur, principal, conversation_id, limit=limit, before=before, before_id=beforeId
     )
 
 
