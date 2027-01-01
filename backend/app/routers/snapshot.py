@@ -66,6 +66,9 @@ def snapshot(
     account, academic = profile_service.get_me(cur, principal)
     discovery = peer_service.discover(cur, principal, limit=100)
 
+    # Invitations past their deadline must not reach the client as Pending; the
+    # workspace snapshot is where most students see their request list.
+    cur.execute("select public.expire_stale_requests()")
     connection_rows = peer_repo.list_connections(cur, principal.id)
     connections = [_request_row(row, principal.id) for row in connection_rows]
 
@@ -96,7 +99,6 @@ def snapshot(
             })
 
     if principal.role == "admin":
-        cur.execute("select public.expire_stale_requests()")
         report_rows = admin_repo.report_rows(cur)
         reports = [
             {

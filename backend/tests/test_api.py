@@ -7,6 +7,7 @@ the real migrations and RLS policies. Nothing is mocked.
 from __future__ import annotations
 
 import uuid
+from urllib.parse import quote
 
 import pytest
 
@@ -51,6 +52,33 @@ def test_registration_login_and_session(client):
 
     wrong = client.post("/api/v1/auth/login", json={"email": email, "password": "WrongPass1"})
     assert wrong.status_code == 401
+
+
+def test_registration_survives_an_unreachable_mail_server(client, monkeypatch):
+    from app.config import get_settings
+    from tests.support import connect, fetchone
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "require_email_verification", True, raising=False)
+    monkeypatch.setattr(settings, "smtp_host", "127.0.0.1", raising=False)
+    monkeypatch.setattr(settings, "smtp_port", 9, raising=False)
+    monkeypatch.setattr(settings, "smtp_from", "noreply@example.test", raising=False)
+
+    email = f"offline-mail-{uuid.uuid4().hex[:8]}@example.test"
+    created = client.post("/api/v1/auth/register", json={
+        "name": "Offline Mail", "email": email, "password": "Practice1", "acceptTerms": True,
+    })
+    assert created.status_code == 201, created.text
+    assert created.json()["requiresVerification"] is True
+
+    # The mail server is down, so the message stays queued with its error
+    # instead of failing the registration the student just completed.
+    with connect() as conn, conn.cursor() as cur:
+        row = fetchone(cur, "select sent_at, attempts, last_error from public.email_outbox "
+                            "where recipient = %s", (email,))
+    assert row["sent_at"] is None
+    assert row["attempts"] == 1
+    assert row["last_error"]
 
 
 def test_weak_password_and_terms_rejected(client):
@@ -241,6 +269,31 @@ def test_request_accept_message_flow(client, seeded):
     carol = login(client, "carol@example.test")
     forbidden = client.get(f"/api/v1/conversations/{conversation_id}/messages", headers=carol)
     assert forbidden.status_code == 404, "RLS hides conversations you are not part of"
+
+
+def test_message_history_pages_backwards(client, seeded):
+    alice = login(client, "alice@example.test")
+    bob = login(client, "bob@example.test")
+    accepted = client.post(f"/api/v1/connections/{seeded['request']}/accept", headers=bob)
+    conversation_id = accepted.json()["conversationId"]
+
+    sent = [
+        client.post(f"/api/v1/conversations/{conversation_id}/messages", headers=bob,
+                    json={"body": f"message {index}", "clientId": str(uuid.uuid4())})
+        for index in range(5)
+    ]
+    assert all(response.status_code == 201 for response in sent)
+
+    newest = client.get(f"/api/v1/conversations/{conversation_id}/messages?limit=2",
+                        headers=alice).json()["items"]
+    assert [item["body"] for item in newest] == ["message 3", "message 4"]
+
+    older = client.get(
+        f"/api/v1/conversations/{conversation_id}/messages"
+        f"?limit=2&before={quote(newest[0]['createdAt'])}",
+        headers=alice,
+    ).json()["items"]
+    assert [item["body"] for item in older] == ["message 1", "message 2"]
 
 
 def test_decline_and_cancel_flow(client, seeded):
@@ -485,6 +538,22 @@ def test_moderation_decision_restricts_account(client):
     blocked = client.post("/api/v1/auth/login",
                           json={"email": "bob@example.test", "password": DEMO_PASSWORD})
     assert blocked.status_code == 403
+
+
+def test_moderator_cannot_decide_a_report_about_themselves(client):
+    admin = login(client, "admin@example.test")
+    admin_id = client.get("/api/v1/me", headers=admin).json()["account"]["id"]
+    alice = login(client, "alice@example.test")
+    created = client.post("/api/v1/reports", headers=alice, json={
+        "peerId": admin_id, "category": "Harassment", "context": "Message",
+        "details": "The moderator was abusive in a study session.",
+    }).json()["id"]
+
+    refused = client.post(f"/api/v1/admin/reports/{created}/decision", headers=admin,
+                          json={"status": "Dismissed", "notes": "Nothing to see here.",
+                                "restrict": False})
+    assert refused.status_code == 403
+    assert "report they are part of" in refused.json()["error"]["message"]
 
 
 # -------------------------------------------------------------------- snapshot

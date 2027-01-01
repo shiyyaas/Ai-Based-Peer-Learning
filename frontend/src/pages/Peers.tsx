@@ -28,8 +28,13 @@ import {
   formats,
   type Profile,
   type Request,
+  type Message,
 } from '../model'
 import { match, discoverable } from '../services/recommendations'
+
+// The snapshot and the thread view both open with this many messages per
+// conversation; the "Load earlier messages" button pages back from there.
+const MESSAGE_PAGE = 50
 function RequestActions({ request: r }: { request: Request }) {
   return (
     <div className="row gap-2">
@@ -694,11 +699,31 @@ export function Messages() {
   const peers = visible(data)
   const peer = peers.find((p) => p.id === r?.peer)
   const messages = data.messages.filter((m) => m.owner === data.session)
-  const thread = messages.filter((m) => m.peer === peer?.id)
+  const [older, setOlder] = useState<Message[]>([])
+  const [paging, setPaging] = useState(false)
+  const thread = [
+    ...older.filter((m) => m.peer === peer?.id),
+    ...messages.filter((m) => m.peer === peer?.id),
+  ]
+  const first = thread[0]?.createdAt
+  const canPage = Boolean(first) && thread.length >= MESSAGE_PAGE && !paging
+  const loadEarlier = async () => {
+    if (!peer || !first) return
+    setPaging(true)
+    try {
+      const page = await client.history(peer.id, first)
+      setOlder((current) => [...page.filter((m) => !current.some((o) => o.createdAt === m.createdAt)), ...current])
+    } finally {
+      setPaging(false)
+    }
+  }
+  // Only a newly arrived message should pull the view to the bottom; loading
+  // an earlier page must leave the reader where they were.
+  const newest = messages.filter((m) => m.peer === peer?.id).length
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
-  }, [thread.length, peer])
+  }, [newest, peer])
   return (
     <Page
       title="Messages"
@@ -789,6 +814,11 @@ export function Messages() {
               aria-live="polite"
             >
               <small className="text-center">{dateLabel(today())}</small>
+              {canPage && (
+                <Button onClick={loadEarlier} disabled={paging}>
+                  {paging ? 'Loading earlier messages…' : 'Load earlier messages'}
+                </Button>
+              )}
               {thread.map((m, i) => (
                 <div
                   className={'field max-w-lg ' + (m.fromMe ? 'self-end items-end' : 'self-start')}

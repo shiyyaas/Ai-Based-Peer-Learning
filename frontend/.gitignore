@@ -4,3 +4,4 @@ dist/
 test-results/
 playwright-report/
 *.tsbuildinfo
+pw.local.config.ts

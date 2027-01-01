@@ -80,7 +80,14 @@ export type Request = {
   owner: string
   programme?: string
 }
-export type Message = { peer: string; owner: string; fromMe: boolean; text: string; time: string }
+export type Message = {
+  peer: string
+  owner: string
+  fromMe: boolean
+  text: string
+  time: string
+  createdAt: string
+}
 export type Report = {
   id: string
   peer: string

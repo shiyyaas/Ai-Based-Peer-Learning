@@ -107,10 +107,15 @@ def _store_token(cur: Cursor, profile_id: str, kind: str, ttl_minutes: int) -> s
 
 
 def _send(cur: Cursor, settings: Settings, recipient: str, subject: str, body: str) -> None:
-    cur.execute(
-        "insert into public.email_outbox (recipient, subject, body) values (%s, %s, %s)",
-        (recipient, subject, body),
-    )
+    """Queue the message, then try to deliver it before the request returns.
+
+    The row is written in the caller's transaction, so nothing is lost if the
+    request rolls back. Delivery is best effort: a transport failure leaves the
+    message queued with its error for scripts/flush_email.py to retry, and never
+    fails the registration or recovery the student asked for.
+    """
+    outbox_id = notifications.enqueue(cur, recipient, subject, body)
+    notifications.deliver(cur, settings, outbox_id, recipient, subject, body)
 
 
 def _issue(cur: Cursor, settings: Settings, profile_id: str, email: str, role: str,

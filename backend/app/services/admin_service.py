@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta
 from psycopg import Cursor
 from psycopg.types.json import Jsonb
 
-from app.errors import invalid, not_found
+from app.errors import forbidden, invalid, not_found
 from app.repositories import admin as admin_repo
 from app.repositories import catalogue as repo
 from app.services import catalogue_service as view
@@ -348,6 +348,8 @@ def decide_report(cur: Cursor, actor_id: str, report_id: str, *, status: str, no
     report = admin_repo.get_report(cur, report_id)
     if not report:
         raise not_found("Report")
+    if actor_id in (str(report["reporter_id"]), str(report["reported_id"])):
+        raise forbidden("A moderator cannot decide a report they are part of.")
     mapping = {"In Review": "in_review", "Resolved": "resolved", "Dismissed": "dismissed"}
     if status not in mapping:
         raise invalid("Choose a valid decision.")

@@ -63,6 +63,7 @@ export interface Client {
   request(peer: string, subject: string, text: string, programme?: string): Promise<boolean>
   respond(id: string, status: 'Accepted' | 'Declined' | 'Cancelled'): Promise<boolean>
   send(peer: string, text: string): Promise<boolean>
+  history(peer: string, before: string): Promise<Message[]>
   block(peer: string, blocked: boolean): Promise<boolean>
   report(peer: string, context: string, category: string, text: string): Promise<boolean>
   academic(values: Academic): Promise<boolean>
@@ -182,6 +183,7 @@ function toMessage(dto: MessageDTO): Message {
     fromMe: dto.fromMe,
     text: dto.text,
     time: dto.time,
+    createdAt: dto.createdAt,
   }
 }
 
@@ -426,6 +428,24 @@ function store(): Client {
         const result = await api.post<{ message: string }>(`/connections/${id}/${action}`)
         return result.message
       })
+    },
+    async history(peer, before) {
+      const conversation = state.conversations.find((item) => item.peer === peer)
+      if (!conversation) return []
+      const page = await api.get<{
+        items: { id: string; fromMe: boolean; body: string; createdAt: string }[]
+      }>(`/conversations/${conversation.id}/messages?before=${encodeURIComponent(before)}`)
+      return page.items.map((item) => ({
+        peer,
+        owner: state.session,
+        fromMe: item.fromMe,
+        text: item.body,
+        time: new Date(item.createdAt).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        createdAt: item.createdAt,
+      }))
     },
     send(peer, text) {
       return act(async () => {

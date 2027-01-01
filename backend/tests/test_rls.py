@@ -98,6 +98,43 @@ def test_recipient_cannot_redirect_a_request_to_another_student(seeded):
                          (seeded["request"],))) == seeded["alice"]
 
 
+def test_member_cannot_move_their_row_into_another_conversation(seeded):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "insert into public.connection_requests "
+            "(sender_id, recipient_id, subject, message, status, responded_at) "
+            "values (%s, %s, 'Discrete Maths', 'Study group', 'accepted', now()) returning id",
+            (seeded["bob"], seeded["carol"]),
+        )
+        other_request = str(cur.fetchone()["id"])
+        cur.execute("insert into public.conversations (request_id) values (%s) returning id",
+                    (other_request,))
+        other = str(cur.fetchone()["id"])
+        cur.executemany(
+            "insert into public.conversation_members (conversation_id, profile_id) values (%s, %s)",
+            [(other, seeded["bob"]), (other, seeded["carol"])],
+        )
+
+    with as_profile(profile_id=seeded["bob"]) as cur:
+        cur.execute("update public.connection_requests set status = 'accepted' where id = %s",
+                    (seeded["request"],))
+    with connect() as conn, conn.cursor() as cur:
+        mine = str(value(cur, "select id from public.conversations where request_id = %s",
+                         (seeded["request"],)))
+
+    # Joining another student's conversation would hand over its whole history.
+    # The column grant refuses it first; the guard trigger is the second line of
+    # defence for any role that may update the row.
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with as_profile(profile_id=seeded["alice"]) as cur:
+            cur.execute("update public.conversation_members set conversation_id = %s "
+                        "where profile_id = %s", (other, seeded["alice"]))
+
+    with connect() as conn, conn.cursor() as cur:
+        assert str(value(cur, "select conversation_id from public.conversation_members "
+                              "where profile_id = %s", (seeded["alice"],))) == mine
+
+
 def test_requests_only_visible_to_participants(seeded):
     with as_profile(profile_id=seeded["carol"]) as cur:
         assert fetch(cur, "select id from public.connection_requests") == []
