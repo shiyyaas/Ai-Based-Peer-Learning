@@ -41,7 +41,7 @@ Configuration is read from the environment or `backend/.env`:
 | `JWT_SECRET` | `dev-only-change-me` | Must be a random string of 32+ characters outside development |
 | `AUTH_PROVIDER` | `local` | `supabase` delegates registration and password flows to Supabase Auth |
 | `CORS_ORIGINS` | `http://127.0.0.1:5173,http://localhost:5173` | Comma separated |
-| `REGISTER_RATE_LIMIT`, `LOGIN_RATE_LIMIT`, `MESSAGE_RATE_LIMIT` | `5`, `10`, `30` per `RATE_LIMIT_WINDOW_SECONDS` (`60`) | Raise the auth limits when running the browser suite, which registers several accounts per minute from one IP |
+| `REGISTER_RATE_LIMIT`, `LOGIN_RATE_LIMIT`, `MESSAGE_RATE_LIMIT`, `TICKET_RATE_LIMIT` | `5`, `10`, `30`, `30` per `RATE_LIMIT_WINDOW_SECONDS` (`60`) | Raise the auth limits when running the browser suite, which registers several accounts per minute from one IP; the ticket limit caps the per-connection websocket handshake |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | empty, `587`, empty, empty, `CampusBridge <no-reply@campusbridge.local>` | Without a host, verification and reset mail stays in `public.email_outbox` (`GET /api/v1/dev/outbox` in development only) |
 
 Verification and password-reset mail is always written to `public.email_outbox`

@@ -362,11 +362,15 @@ def test_resend_verification_needs_no_session_and_does_not_leak(client, monkeypa
     assert known.status_code == unknown.status_code == 202
     assert known.json() == unknown.json()
 
-    # The unverified account gets a second message; the unknown address does not.
+    # The unverified account gets a second message; the unknown address gets none,
+    # so the endpoint cannot be used to probe which addresses exist.
     with connect() as conn, conn.cursor() as cur:
         after = value(cur, "select count(*) from public.email_outbox where recipient = %s",
                       (email,))
+        stranger = value(cur, "select count(*) from public.email_outbox where recipient = %s",
+                         ("nobody@example.test",))
     assert after == before + 1
+    assert stranger == 0
 
 
 def test_socket_ticket_is_single_use(client):

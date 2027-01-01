@@ -28,6 +28,9 @@ export function connect(onEvent: (event: RealtimeEvent) => void): () => void {
     try {
       url = socketUrl(await socketTicket())
     } catch (error) {
+      // The connection may have been torn down while this ticket was in flight;
+      // its failure must not sign out whatever session replaced it.
+      if (closed) return
       // A rejected ticket means the session is gone. Retrying every few seconds
       // would keep a signed-out workspace on screen, so hand the decision to the
       // store, which clears it.

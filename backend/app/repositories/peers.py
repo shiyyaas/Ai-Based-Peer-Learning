@@ -39,17 +39,28 @@ CANDIDATE_SQL = (
           where ps.profile_id = p.id and lower(s.name) = lower(%(subject)s)
         )
       )
-    order by p.display_name
-    limit %(limit)s offset %(offset)s
+    and (
+      %(after_name)s::text is null
+      or (p.display_name, p.id) > (%(after_name)s::text, %(after_id)s::uuid)
+    )
+    order by p.display_name, p.id
+    limit %(limit)s
     """
 )
 
 
 def candidates(cur: Cursor, viewer_id: str, *, query: str = "", subject: str = "",
-               limit: int = 100, offset: int = 0) -> list[dict]:
+               limit: int = 100, after: tuple[str, str] | None = None) -> list[dict]:
+    """One keyset page of candidate profiles, ordered by name then id.
+
+    Keyset rather than OFFSET: a profile renamed between two calls cannot shift
+    the window, so ranking never sees a candidate twice or misses one.
+    """
     cur.execute(CANDIDATE_SQL, {
         "viewer": viewer_id, "query": query.strip(), "subject": subject.strip(),
-        "limit": limit, "offset": offset,
+        "limit": limit,
+        "after_name": after[0] if after else None,
+        "after_id": after[1] if after else None,
     })
     return cur.fetchall()
 

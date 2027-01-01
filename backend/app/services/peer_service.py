@@ -48,15 +48,23 @@ def discover(
     # Rank the whole filtered set, then page it: paginating in SQL would order by
     # name first, so a strong match beyond the first page could never surface.
     rows: list[dict] = []
-    while len(rows) < MAX_CANDIDATES:
+    after: tuple[str, str] | None = None
+    while True:
         batch = repo.candidates(
             cur, principal.id, query=query, subject=subject,
-            limit=min(CANDIDATE_BATCH, MAX_CANDIDATES - len(rows)), offset=len(rows),
+            limit=min(CANDIDATE_BATCH, MAX_CANDIDATES - len(rows)), after=after,
         )
         rows.extend(batch)
         if len(batch) < CANDIDATE_BATCH:
+            truncated = False
             break
-    truncated = len(rows) >= MAX_CANDIDATES
+        after = (batch[-1]["display_name"], str(batch[-1]["id"]))
+        if len(rows) >= MAX_CANDIDATES:
+            # One probe row tells us whether anything was really left out.
+            truncated = bool(repo.candidates(
+                cur, principal.id, query=query, subject=subject, limit=1, after=after,
+            ))
+            break
     blocked = repo.my_blocks(cur, principal.id)
     me_profile = next((r for r in rows if str(r["id"]) == principal.id), None)
     if me_profile is None:
