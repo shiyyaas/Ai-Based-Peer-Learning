@@ -28,9 +28,17 @@ import {
   formats,
   type Profile,
   type Request,
+  type Message,
 } from '../model'
 import { match, discoverable } from '../services/recommendations'
-import { sampleSubjects } from '../mock/fixtures'
+
+// The snapshot and the thread view both open with this many messages per
+// conversation; the "Load earlier messages" button pages back from there.
+const MESSAGE_PAGE = 50
+// Server ids are the only stable identity a message has; the fallback covers
+// rows the snapshot sends without one.
+const sameMessage = (a: Message, b: Message) =>
+  a.id && b.id ? a.id === b.id : a.createdAt === b.createdAt && a.text === b.text && a.fromMe === b.fromMe
 function RequestActions({ request: r }: { request: Request }) {
   return (
     <div className="row gap-2">
@@ -223,11 +231,12 @@ function Connect({ peer, programme }: { peer: Profile; programme?: string }) {
         <Modal title={'Send request to ' + peer.name} close={() => set(false)}>
           <form
             className="stack gap-4"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
-              const v = new FormData(e.currentTarget)
+              const form = e.currentTarget
+              const v = new FormData(form)
               if (
-                client.request(
+                await client.request(
                   peer.id,
                   String(v.get('subject')),
                   String(v.get('text')).trim(),
@@ -329,7 +338,7 @@ export function FindPeers() {
         <div className="rule grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <Select
             label="Subject"
-            options={sampleSubjects}
+            options={data.subjects}
             value={filters.subject}
             set={change('subject')}
             empty="All subjects"
@@ -477,11 +486,17 @@ function Safety({ peer, context }: { peer: Profile; context: string }) {
         <Modal title={'Report ' + peer.name} close={close}>
           <form
             className="stack gap-4"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
-              const v = new FormData(e.currentTarget)
+              const form = e.currentTarget
+              const v = new FormData(form)
               if (
-                client.report(peer.id, context, String(v.get('category')), String(v.get('reason')))
+                await client.report(
+                  peer.id,
+                  context,
+                  String(v.get('category')),
+                  String(v.get('reason')),
+                )
               )
                 close()
             }}
@@ -493,6 +508,9 @@ function Safety({ peer, context }: { peer: Profile; context: string }) {
                   'Commercial spam',
                   'Inaccurate profile',
                   'Unsolicited messaging',
+                  'Academic dishonesty',
+                  'Impersonation',
+                  'Inappropriate content',
                   'Other',
                 ].map((s) => (
                   <option key={s}>{s}</option>
@@ -685,11 +703,57 @@ export function Messages() {
   const peers = visible(data)
   const peer = peers.find((p) => p.id === r?.peer)
   const messages = data.messages.filter((m) => m.owner === data.session)
-  const thread = messages.filter((m) => m.peer === peer?.id)
+  // Pages are tagged with the conversation they belong to, so switching threads
+  // starts clean without an effect that resets state.
+  const [pages, setPages] = useState<{ peer?: string; items: Message[]; exhausted: boolean }>({
+    items: [],
+    exhausted: false,
+  })
+  const [paging, setPaging] = useState(false)
+  const older = pages.peer === peer?.id ? pages.items : []
+  const exhausted = pages.peer === peer?.id && pages.exhausted
+  const thread = [
+    ...older.filter((m) => m.peer === peer?.id),
+    ...messages.filter((m) => m.peer === peer?.id),
+  ]
+  const oldest = thread[0]
+  const first = oldest?.createdAt
+  const canPage = Boolean(first) && !exhausted && !paging && thread.length >= MESSAGE_PAGE
+  const loadEarlier = async () => {
+    if (!peer || !first) return
+    const box = threadBox.current
+    const before = box?.scrollHeight ?? 0
+    setPaging(true)
+    try {
+      const page = await client.history(peer.id, first, oldest?.id)
+      setPages((current) => {
+        const mine = current.peer === peer.id ? current.items : []
+        return {
+          peer: peer.id,
+          // A short page means the conversation has no older messages left.
+          exhausted: page.length < MESSAGE_PAGE,
+          items: [...page.filter((m) => !mine.some((o) => sameMessage(o, m))), ...mine],
+        }
+      })
+      // Prepending pushes the text down; give the reader back the height the
+      // new page added so their place in the thread does not move.
+      if (box) requestAnimationFrame(() => {
+        box.scrollTop += box.scrollHeight - before
+      })
+    } catch {
+      /* client.history already reported the failure */
+    } finally {
+      setPaging(false)
+    }
+  }
+  // Only a newly arrived message should pull the view to the bottom; loading
+  // an earlier page must leave the reader where they were.
+  const newest = messages.filter((m) => m.peer === peer?.id).length
   const box = useRef<HTMLDivElement>(null)
+  const threadBox = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
-  }, [thread.length, peer])
+  }, [newest, peer])
   return (
     <Page
       title="Messages"
@@ -776,10 +840,18 @@ export function Messages() {
             </header>
             <div
               className="flex-1 p-4 md:p-6 stack gap-4 overflow-auto max-h-[60dvh] min-h-64"
-              ref={box}
+              ref={(node) => {
+                box.current = node
+                threadBox.current = node
+              }}
               aria-live="polite"
             >
               <small className="text-center">{dateLabel(today())}</small>
+              {canPage && (
+                <Button onClick={loadEarlier} disabled={paging}>
+                  {paging ? 'Loading earlier messages…' : 'Load earlier messages'}
+                </Button>
+              )}
               {thread.map((m, i) => (
                 <div
                   className={'field max-w-lg ' + (m.fromMe ? 'self-end items-end' : 'self-start')}
@@ -805,10 +877,11 @@ export function Messages() {
             <form
               key={peer.id}
               className="outlined flex items-end gap-2 bg-surface p-4 border-t border-line"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault()
-                const text = String(new FormData(e.currentTarget).get('message'))
-                if (client.send(peer.id, text)) e.currentTarget.reset()
+                const form = e.currentTarget
+                const text = String(new FormData(form).get('message'))
+                if (await client.send(peer.id, text)) form.reset()
               }}
             >
               <div className="flex-1 min-w-0">

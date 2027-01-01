@@ -8,9 +8,15 @@ export const slots = [
   'Saturday mornings',
   'Flexible schedule',
 ]
-export const visibility = ['All demo students', 'My university only', 'Hidden from peer search']
+export const visibility = ['All students', 'My university only', 'Hidden from peer search']
 export const studyLevels = ['Undergraduate', 'Integrated Masters', 'Postgraduate', 'Diploma']
-export const types = ['Public university', 'Polytechnic / Institute', 'Private college']
+export const types = [
+  'Public university',
+  'Deemed university',
+  'Autonomous college',
+  'Affiliated college',
+  'Polytechnic / Institute',
+]
 export const qualifications = [
   'A-Levels / Upper Secondary',
   'International Baccalaureate',
@@ -24,7 +30,24 @@ export const kinds = ['Institutions', 'Programmes and Offerings', 'Information S
 export type Kind = (typeof kinds)[number]
 export type Status = (typeof statuses)[number]
 export type Subject = { name: string; role: 'Can teach' | 'Want to learn'; level: string }
+export type ServerMatch = {
+  score: number
+  reasons: string[]
+  teachesWhatIWant: string[]
+  iTeachWhatTheyWant: string[]
+  mutual: boolean
+}
+
+export type ServerAssessment = {
+  status: 'Eligible' | 'Ineligible' | 'Needs information'
+  reason: string
+  ruleText?: string
+  sourceUrl?: string
+  academicYear?: string
+}
+
 export type Profile = {
+  match?: ServerMatch
   id: string
   name: string
   photo?: string
@@ -43,7 +66,7 @@ export type Account = Profile & {
   email: string
   role: 'student' | 'admin'
   saved: string[]
-  blocked: string[]
+  blocked: { id: string; name: string }[]
   setup: boolean
 }
 export type Request = {
@@ -57,7 +80,15 @@ export type Request = {
   owner: string
   programme?: string
 }
-export type Message = { peer: string; owner: string; fromMe: boolean; text: string; time: string }
+export type Message = {
+  id?: string
+  peer: string
+  owner: string
+  fromMe: boolean
+  text: string
+  time: string
+  createdAt: string
+}
 export type Report = {
   id: string
   peer: string
@@ -70,6 +101,8 @@ export type Report = {
   history: string[]
 }
 export type RecordEntry = {
+  assessment?: ServerAssessment
+  fit?: { score: number; reasons: string[] }
   id: string
   kind: Kind
   name: string
@@ -80,6 +113,10 @@ export type RecordEntry = {
   institution: string
   level: string
   duration: string
+  fee: number | null
+  feePeriod: string
+  feeNotes: string
+  ruleText: string
   qualification: string
   subjects: string
   marks: string
@@ -139,6 +176,10 @@ export function blankRecord(kind: Kind): RecordEntry {
     institution: '',
     level: studyLevels[0],
     duration: '',
+    fee: null,
+    feePeriod: '',
+    feeNotes: '',
+    ruleText: '',
     qualification: qualifications[0],
     subjects: '',
     marks: '',
@@ -151,6 +192,17 @@ export function blankRecord(kind: Kind): RecordEntry {
     expiry: '',
     description: '',
   }
+}
+export const feeLabel = (r: RecordEntry) =>
+  r.fee === null
+    ? 'Unknown'
+    : '₹' + r.fee.toLocaleString('en-IN') + (r.feePeriod ? ' / ' + r.feePeriod : '')
+export const annualFee = (r: RecordEntry) => {
+  if (r.fee === null) return null
+  const period = r.feePeriod.toLowerCase()
+  if (period.includes('semester')) return r.fee * 2
+  if (period.includes('month')) return r.fee * 12
+  return r.fee
 }
 export const today = () => new Date().toISOString().slice(0, 10)
 export const dateLabel = (value: string) =>

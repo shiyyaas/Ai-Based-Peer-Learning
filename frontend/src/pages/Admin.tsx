@@ -16,6 +16,7 @@ import {
   studyLevels,
   qualifications,
   dateLabel,
+  feeLabel,
 } from '../model'
 
 const catalogue = '/admin/catalogue',
@@ -368,7 +369,7 @@ export function Catalogue() {
             text={action + ' ' + selected.name + '? This changes the demo catalogue.'}
             close={close}
             action={() =>
-              client.record({ ...selected, status: action === 'Verify' ? 'Verified' : 'Expired' })
+              client.transition(selected.id, action === 'Verify' ? 'verify' : 'expire')
             }
           />
         ))}
@@ -393,7 +394,7 @@ export function Editor() {
     set({ ...r, [k]: v })
     issue('')
   }
-  const field = (k: keyof RecordEntry, label: string, type = 'text') => (
+  const field = (k: TextField, label: string, type = 'text') => (
     <Field label={label}>
       <input
         type={type}
@@ -405,10 +406,10 @@ export function Editor() {
       />
     </Field>
   )
-  const select = (k: keyof RecordEntry, label: string, options: readonly string[]) => (
+  const select = (k: TextField, label: string, options: readonly string[]) => (
     <Select label={label} value={r[k]} set={change(k)} options={options} />
   )
-  function save(status: Status) {
+  async function save(status: Status) {
     const next = {
       ...r,
       status,
@@ -417,7 +418,8 @@ export function Editor() {
     }
     const problem = validateRecord(next, data.records)
     if (problem) return issue(problem)
-    if (client.record(next)) navigate(catalogue + '?kind=' + encodeURIComponent(r.kind))
+    if (await client.record(next))
+      navigate(catalogue + '?kind=' + encodeURIComponent(r.kind))
   }
   if (!record && id !== 'new')
     return (
@@ -486,7 +488,19 @@ export function Editor() {
                   {field('name', 'Programme name *')}
                   {select('level', 'Qualification level *', studyLevels)}
                   {field('duration', 'Course duration *')}
-                  <p>Fees — unknown</p>
+                  {field('feePeriod', 'Fee period (e.g. per year)')}
+                  {field('feeNotes', 'Fee notes')}
+                  <Field label="Tuition fee (₹)">
+                    <input
+                      type="number"
+                      min={0}
+                      value={r.fee ?? ''}
+                      onChange={(e) => {
+                        set({ ...r, fee: e.target.value === '' ? null : Number(e.target.value) })
+                        issue('')
+                      }}
+                    />
+                  </Field>
                 </div>
               </section>
               <section className="rule stack gap-4">
@@ -566,7 +580,8 @@ export function Editor() {
               <div className="soft field">
                 <b>Duration</b>
                 {r.duration || 'Unknown'}
-                <b>Tuition fee</b>Unknown
+                <b>Tuition fee</b>
+                {feeLabel(r)}
               </div>
             )}
             <small>
@@ -586,6 +601,11 @@ export function Editor() {
     </Page>
   )
 }
+/** Record fields the editor renders as plain text inputs. */
+type TextField = {
+  [K in keyof RecordEntry]-?: RecordEntry[K] extends string ? K : never
+}[keyof RecordEntry]
+
 const tabs = ['Pending', 'Resolved', 'Dismissed']
 function Review({ report: r }: { report: Report }) {
   const [notes, set] = useState(r.notes),

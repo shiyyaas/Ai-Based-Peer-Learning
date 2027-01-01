@@ -329,6 +329,7 @@ export function seed(): Data {
         fromMe: false,
         text: 'Hi Alex! Thanks for accepting my request. Are you free this Thursday evening to go over spanning trees and Dijkstra’s algorithm?',
         time: '10:15 AM',
+        createdAt: '2026-11-25T01:00:00+05:30',
       },
       {
         peer: 'daniel',
@@ -336,6 +337,7 @@ export function seed(): Data {
         fromMe: true,
         text: 'Hi Daniel, yes! Thursday at 18:00 works well for me. I can also bring my Python implementation notes for Data Structures.',
         time: '10:28 AM',
+        createdAt: '2026-11-25T02:00:00+05:30',
       },
       {
         peer: 'daniel',
@@ -343,6 +345,7 @@ export function seed(): Data {
         fromMe: false,
         text: 'Sounds good — let’s meet Thursday at 18:00 to review graph trees.',
         time: '10:42 AM',
+        createdAt: '2026-11-25T03:00:00+05:30',
       },
     ],
     reports: [

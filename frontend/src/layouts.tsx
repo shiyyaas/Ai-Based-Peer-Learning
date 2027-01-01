@@ -171,6 +171,14 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
   const [open, set] = useState(false),
     [collapsed, collapse] = useState(false)
   const location = useLocation()
+  if (!data.ready)
+    return (
+      <div className="grid min-h-screen place-items-center bg-canvas">
+        <p role="status" className="text-muted">
+          Loading your workspace…
+        </p>
+      </div>
+    )
   if (!me)
     return (
       <Navigate

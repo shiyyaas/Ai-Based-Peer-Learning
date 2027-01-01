@@ -15,13 +15,13 @@ import {
   validPassword,
   formValues,
 } from '../ui'
-import { client, current, connections, useData, directory } from '../services/client'
+import { client, current, connections, useData } from '../services/client'
 import { levels, slots, languages, formats, visibility, type Profile, type Subject } from '../model'
-import { sampleSubjects } from '../mock/fixtures'
 
 const roles = ['Can teach', 'Want to learn'] as const
 const years = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Postgraduate']
 function SubjectForm({ initial, save }: { initial?: Subject; save: (s: Subject) => void }) {
+  const catalogue = useData().subjects
   const [role, setRole] = useState<Subject['role']>(initial?.role ?? roles[0])
   const [level, setLevel] = useState(initial?.level ?? levels[0])
   const [name, setName] = useState(initial?.name ?? '')
@@ -45,7 +45,7 @@ function SubjectForm({ initial, save }: { initial?: Subject; save: (s: Subject) 
         />
       </Field>
       <datalist id="subjects">
-        {sampleSubjects.map((s) => (
+        {catalogue.map((s) => (
           <option key={s}>{s}</option>
         ))}
       </datalist>
@@ -269,7 +269,13 @@ export function MyProfile() {
   const close = () => set('')
   const change = (values: Partial<Profile>) => edit({ ...draft, ...values })
   const save = (values: Partial<Profile>) => {
-    client.update({ ...values, setup: (values.subjects ?? me.subjects).length > 0 })
+    const current = me as unknown as Record<string, unknown>,
+      changed: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(values))
+      if (JSON.stringify(value) !== JSON.stringify(current[key])) changed[key] = value
+    const subjects = (values.subjects ?? me.subjects).length
+    if (subjects !== me.subjects.length) changed.setup = subjects > 0
+    client.update(changed)
     close()
   }
   return (
@@ -428,15 +434,16 @@ export function Settings() {
 
   const [remove, set] = useState(false),
     [error, issue] = useState('')
-  function password(e: FormEvent<HTMLFormElement>) {
+  async function password(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const v = formValues(e.currentTarget)
+    const form = e.currentTarget
+    const v = formValues(form)
     if (!validPassword(v.password) || v.password !== v.confirm)
       return issue(
-        'Use matching passwords with at least 8 characters, an uppercase letter and a number.',
+        'Use matching passwords with at least 8 characters (72 at most), an uppercase letter and a number.',
       )
     issue('')
-    if (client.password(v.current, v.password)) e.currentTarget.reset()
+    if (await client.password(v.current, v.password)) form.reset()
   }
   function download() {
     const blob = new Blob(
@@ -541,10 +548,10 @@ export function Settings() {
           <h2>Blocked accounts</h2>
           <p>Blocked students cannot view your profile or send you connection requests.</p>
           {me.blocked.length ? (
-            me.blocked.map((id) => (
-              <div className="between soft" key={id}>
-                {directory(data).find((p) => p.id === id)?.name}
-                <Button onClick={() => client.block(id, false)}>Unblock</Button>
+            me.blocked.map((peer) => (
+              <div className="between soft" key={peer.id}>
+                {peer.name}
+                <Button onClick={() => client.block(peer.id, false)}>Unblock</Button>
               </div>
             ))
           ) : (
@@ -577,16 +584,45 @@ export function Settings() {
           </Button>
         </div>
       </div>
-      {remove && (
-        <Confirm
-          title="Delete account"
-          text="Delete your demo account and its history? This action cannot be undone."
-          close={() => set(false)}
-          action={() => {
-            client.remove()
-          }}
-        />
-      )}
+      {remove && <DeleteAccount close={() => set(false)} />}
     </Page>
+  )
+}
+
+function DeleteAccount({ close }: { close: () => void }) {
+  const [error, issue] = useState('')
+  return (
+    <Modal title="Delete account" close={close}>
+      <form
+        className="stack gap-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const password = String(formValues(e.currentTarget).password)
+          if (!password) return issue('Enter your password to confirm deletion.')
+          issue('')
+          if (!(await client.remove(password))) return
+          close()
+        }}
+      >
+        <p>
+          This removes your profile, connections, messages you can see and saved choices. It cannot
+          be undone.
+        </p>
+        <Field label="Confirm your password">
+          <input name="password" type="password" required autoComplete="current-password" />
+        </Field>
+        {error && (
+          <p role="alert" className="text-danger">
+            {error}
+          </p>
+        )}
+        <div className="row justify-end">
+          <Button onClick={close}>Cancel</Button>
+          <Button type="submit" primary className="!bg-danger !text-white !border-ink">
+            Delete my account
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }

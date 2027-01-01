@@ -1,5 +1,20 @@
-import { type Academic, type Profile, type RecordEntry, visibility } from '../model'
+import { type Academic, type Profile, type RecordEntry, type Subject, visibility } from '../model'
 export function match(me: Profile, peer: Profile) {
+  // The API ranks peers with the reciprocal engine; the local scorer below is
+  // only a fallback for data that has not been through it (e.g. a saved record).
+  if (peer.match) {
+    const subject = (name: string, role: Subject['role']): Subject =>
+      peer.subjects.find((s) => s.name === name) ?? { name, role, level: 'Intermediate' }
+    const time = me.slot && me.slot === peer.slot ? peer.slot : ''
+    return {
+      teaches: peer.match.teachesWhatIWant.map((name) => subject(name, 'Can teach')),
+      learns: peer.match.iTeachWhatTheyWant.map((name) => subject(name, 'Want to learn')),
+      time,
+      mutual: peer.match.mutual,
+      reasons: peer.match.reasons.join(' '),
+      rank: Math.round(peer.match.score * 100),
+    }
+  }
   const shares = (a: Profile, b: Profile) =>
     a.subjects.filter(
       (s) =>
@@ -39,6 +54,12 @@ export const institution = (records: RecordEntry[], r: RecordEntry) =>
 export const available = (records: RecordEntry[], r: RecordEntry) =>
   live(r) && (!r.institution || records.some((i) => i.id === r.institution && live(i)))
 export function assess(r: RecordEntry, a: Academic) {
+  if (r.assessment)
+    return {
+      status: r.assessment.status,
+      reason: r.assessment.reason,
+      fit: r.fit?.reasons ?? [],
+    }
   const missing: string[] = [],
     failed: string[] = [],
     met: string[] = []
