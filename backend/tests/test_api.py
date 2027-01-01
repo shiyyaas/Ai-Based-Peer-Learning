@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 import pytest
 
+from app import notifications
 from tests.conftest import DEMO_PASSWORD, login
 
 
@@ -63,6 +64,9 @@ def test_registration_survives_an_unreachable_mail_server(client, monkeypatch):
     monkeypatch.setattr(settings, "smtp_host", "127.0.0.1", raising=False)
     monkeypatch.setattr(settings, "smtp_port", 9, raising=False)
     monkeypatch.setattr(settings, "smtp_from", "noreply@example.test", raising=False)
+    # Keep the background worker out of this test so the retry path below is the
+    # only thing that can touch the row.
+    monkeypatch.setattr(notifications, "dispatch", lambda *args, **kwargs: None)
 
     email = f"offline-mail-{uuid.uuid4().hex[:8]}@example.test"
     created = client.post("/api/v1/auth/register", json={
@@ -78,7 +82,6 @@ def test_registration_survives_an_unreachable_mail_server(client, monkeypatch):
     assert row["sent_at"] is None
 
     # Delivery runs off the request path; the retry path records the failure.
-    from app import notifications
     from app.db import Database
     db = Database(get_settings().database_url)
     db.open()
@@ -90,8 +93,7 @@ def test_registration_survives_an_unreachable_mail_server(client, monkeypatch):
         row = fetchone(cur, "select sent_at, attempts, last_error from public.email_outbox "
                             "where recipient = %s", (email,))
     assert row["sent_at"] is None
-    # The worker may already have tried once; the retry records the failure.
-    assert row["attempts"] >= 1
+    assert row["attempts"] == 1
     assert row["last_error"]
 
 
