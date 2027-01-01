@@ -270,14 +270,17 @@ def evaluate_programme(student: dict, criteria: dict | None, rule_text: str = ""
         }
     result = evaluate(student, criteria).to_dict()
     unmodelled = [str(item) for item in (criteria.get("unmodelled") or [])]
-    if unmodelled and result["status"] == ELIGIBLE:
-        # The published rule contains a condition this checker cannot test, so a
-        # green verdict would overstate certainty.
+    if unmodelled and result["status"] in (ELIGIBLE, INELIGIBLE):
+        # A condition this checker cannot test may be an alternative route into
+        # the programme, so neither a green nor a red verdict is safe: green
+        # would overstate certainty, red could reject an eligible student.
+        refused = result["status"] == INELIGIBLE
         result["status"] = UNKNOWN
         result["reason"] = (
-            "The published rule also requires conditions this checker cannot verify: "
+            "The published rule also includes conditions this checker cannot verify: "
             + ", ".join(unmodelled)
-            + "."
+            + ("." if not refused else
+               ", so a rejection cannot be confirmed either.")
         )
         result["unknown"] = result.get("unknown", []) + unmodelled
     result |= {"ruleText": rule_text, "sourceUrl": source_url, "academicYear": academic_year}

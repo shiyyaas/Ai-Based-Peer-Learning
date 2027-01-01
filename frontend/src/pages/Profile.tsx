@@ -440,7 +440,7 @@ export function Settings() {
     const v = formValues(form)
     if (!validPassword(v.password) || v.password !== v.confirm)
       return issue(
-        'Use matching passwords with at least 8 characters, an uppercase letter and a number.',
+        'Use matching passwords with at least 8 characters (72 at most), an uppercase letter and a number.',
       )
     issue('')
     if (await client.password(v.current, v.password)) form.reset()

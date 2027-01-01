@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     login_rate_limit: int = 10
     register_rate_limit: int = 5
     message_rate_limit: int = 30
+    ticket_rate_limit: int = 30
 
     @field_validator("cors_origins", mode="before")
     @classmethod

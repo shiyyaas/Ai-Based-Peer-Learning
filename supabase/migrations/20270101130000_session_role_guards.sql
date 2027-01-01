@@ -50,6 +50,8 @@ begin
      or new.recipient_id is distinct from old.recipient_id
      or new.subject is distinct from old.subject
      or new.message is distinct from old.message
+     or new.programme is distinct from old.programme
+     or new.expires_at is distinct from old.expires_at
      or new.created_at is distinct from old.created_at then
     raise exception 'a connection request is immutable except for its status' using errcode = '42501';
   end if;
@@ -77,6 +79,10 @@ begin
      or new.profile_id is distinct from old.profile_id then
     raise exception 'conversation membership is immutable' using errcode = '42501';
   end if;
+  if new.last_read_at is distinct from old.last_read_at
+     and (new.last_read_at is null or new.last_read_at < old.last_read_at) then
+    raise exception 'the read marker can only move forward' using errcode = '42501';
+  end if;
   return new;
 end;
 $$;
@@ -97,13 +103,11 @@ as $$
 declare
   actor_email text;
 begin
-  -- The API calls this from privileged sessions. A JWT-authenticated session
-  -- may only write entries for itself, so a leaked token cannot forge an audit
-  -- trail for another user or an action it never performed.
+  -- The API writes audit rows from administrator or privileged sessions only.
+  -- A student's JWT cannot add entries, so a leaked token cannot forge an audit
+  -- trail for itself or anyone else.
   if public.request_role() = 'authenticated' and not public.is_admin() then
-    if p_actor is distinct from public.current_profile_id() then
-      raise exception 'audit actor must be the caller' using errcode = '42501';
-    end if;
+    raise exception 'audit entries are written by administrators' using errcode = '42501';
   end if;
   select email into actor_email from public.profiles where id = p_actor;
   insert into public.audit_log (actor_id, actor_email, action, entity, entity_id, before, after)

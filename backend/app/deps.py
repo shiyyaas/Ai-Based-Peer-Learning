@@ -104,8 +104,10 @@ class RateLimiter:
         self._checks = 0
 
     def check(self, key: str, limit: int, window_seconds: int) -> None:
-        now = time.monotonic()
         with self._lock:
+            # Timestamps must be appended in the order they are taken, so the
+            # clock is read inside the lock.
+            now = time.monotonic()
             self._checks += 1
             if self._checks % self.SWEEP_EVERY == 0:
                 self._sweep(now, window_seconds)
@@ -126,7 +128,7 @@ class RateLimiter:
         stale = [
             key
             for key, bucket in self._hits.items()
-            if not bucket or bucket[-1] < now - window_seconds
+            if not bucket or max(bucket) < now - window_seconds
         ]
         for key in stale:
             del self._hits[key]

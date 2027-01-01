@@ -189,6 +189,15 @@ def test_unmodelled_conditions_never_report_eligible():
     assert "17-year minimum age" in verdict["reason"]
 
 
+def test_unmodelled_alternatives_block_a_rejection():
+    # The published rule may admit the student through a route this checker
+    # cannot test, so a modelled failure alone cannot justify "Ineligible".
+    criteria = {"min_marks": 90, "unmodelled": ["the B.Com or BBA route"]}
+    verdict = eligibility.evaluate_programme(academic(marks="60"), criteria)
+    assert verdict["status"] == eligibility.UNKNOWN
+    assert "cannot be confirmed" in verdict["reason"]
+
+
 def test_pretty_recases_subject_names_for_display():
     assert eligibility.pretty("book-keeping and accountancy") == "Book-Keeping and Accountancy"
     assert eligibility.pretty("computer science") == "Computer Science"

@@ -53,9 +53,10 @@ the request.
 
 The browser opens `WS /api/v1/realtime` with a one-time ticket: `POST
 /api/v1/realtime/ticket` returns a ticket that is valid for 60 seconds and can
-be redeemed once. The access token is never placed in a URL. A `?token=` query
-parameter is still accepted when `DEV_MODE=true`, for tools that cannot make
-the extra call.
+be redeemed once. In the normal browser flow the access token is never placed
+in a URL. A `?token=` query parameter is still accepted when `DEV_MODE=true`,
+for tools that cannot make the extra call; that path puts a real token in the
+URL and is development-only.
 
 Plain PostgreSQL gets `supabase/local/auth_shim.sql` applied first so the schema
 mirrors the `auth` objects that hosted Supabase provides.

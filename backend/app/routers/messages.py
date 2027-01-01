@@ -7,7 +7,7 @@ import contextlib
 import json
 import uuid
 
-from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect, status
 from psycopg import Cursor
 
 from app.config import Settings
@@ -103,9 +103,13 @@ def mark_read(
 
 @router.post("/realtime/ticket")
 def socket_ticket(
+    request: Request,
     principal: Principal = Depends(current_principal),
+    settings: Settings = Depends(settings_dep),
 ) -> dict:
     """Exchange an access token for a single-use websocket ticket."""
+    limiter.check(client_key(request, "ticket"), settings.ticket_rate_limit,
+                  settings.rate_limit_window_seconds)
     return {"ticket": tickets.issue(principal.id), "expiresIn": tickets.TICKET_TTL_SECONDS}
 
 

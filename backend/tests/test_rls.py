@@ -73,7 +73,7 @@ def test_restricted_student_cannot_lift_own_restriction(seeded):
     # Either the row is invisible to the caller or the guard raises; both leave
     # the restriction in place.
     with as_profile(profile_id=seeded["hidden"]) as cur:
-        with contextlib.suppress(psycopg.errors.Error):
+        with contextlib.suppress(psycopg.errors.InsufficientPrivilege):
             cur.execute("update public.profiles set status = 'active' where id = %s",
                         (seeded["hidden"],))
             assert cur.rowcount == 0
@@ -289,3 +289,36 @@ def test_blocked_peer_names_are_own_list_only(seeded):
     with as_profile(profile_id=seeded["carol"]) as cur:
         assert value(cur, "select public.blocked_peers(%s)", (seeded["alice"],)) == []
         assert value(cur, "select public.blocked_peers()") == []
+
+
+def test_recipient_cannot_edit_request_metadata(seeded):
+    # Accepting a request must not be a chance to rewrite what was asked for.
+    for column, value in (("programme", "'BCA'"), ("expires_at", "now() + interval '365 days'")):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with as_profile(profile_id=seeded["bob"]) as cur:
+                cur.execute(
+                    f"update public.connection_requests set {column} = {value} where id = %s",
+                    (seeded["request"],),
+                )
+
+
+def test_member_cannot_rewind_the_read_marker(seeded):
+    with as_profile(profile_id=seeded["bob"], commit=True) as cur:
+        cur.execute("update public.connection_requests set status = 'accepted' where id = %s",
+                    (seeded["request"],))
+        cur.execute("update public.conversation_members set last_read_at = now() "
+                    "where profile_id = %s", (seeded["bob"],))
+
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with as_profile(profile_id=seeded["bob"]) as cur:
+            cur.execute("update public.conversation_members set last_read_at = null "
+                        "where profile_id = %s", (seeded["bob"],))
+
+
+def test_student_cannot_write_audit_entries(seeded):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with as_profile(profile_id=seeded["alice"]) as cur:
+            cur.execute(
+                "select public.record_audit(%s, 'profile.delete', 'profile', %s, null, null)",
+                (seeded["alice"], seeded["alice"]),
+            )

@@ -27,6 +27,10 @@ def issue(profile_id: str) -> str:
             for key, (_, expiry) in list(_tickets.items()):
                 if expiry <= now:
                     del _tickets[key]
+        # Still full of live tickets: drop the ones closest to expiry so the map
+        # stays bounded instead of growing with every request.
+        while len(_tickets) >= MAX_TICKETS:
+            del _tickets[min(_tickets, key=lambda key: _tickets[key][1])]
         _tickets[ticket] = (profile_id, now + TICKET_TTL_SECONDS)
     return ticket
 

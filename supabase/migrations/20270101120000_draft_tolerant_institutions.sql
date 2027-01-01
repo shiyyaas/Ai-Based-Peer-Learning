@@ -6,6 +6,6 @@ alter table public.institutions drop constraint if exists institutions_website_c
 alter table public.institutions
   add constraint institutions_website_check
   check (
-    website ~ '^https://'
+    website ~ '^https://[^[:space:]/]+[^[:space:]]*$'
     or (website = '' and status in ('draft', 'pending_review'))
   );

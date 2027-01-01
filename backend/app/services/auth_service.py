@@ -96,6 +96,16 @@ def _local_user(cur: Cursor, email: str) -> dict | None:
     return cur.fetchone()
 
 
+def _account(row: dict, email: str) -> dict:
+    """Account DTO for an auth response.
+
+    These queries run in a service session, where `current_profile_id()` is null
+    and the email helpers return null, so the address the caller just proved is
+    filled in here instead.
+    """
+    return account_dto({**row, "email": email})
+
+
 def _store_token(cur: Cursor, profile_id: str, kind: str, ttl_minutes: int) -> str:
     token = new_token()
     cur.execute(
@@ -171,7 +181,7 @@ def register(cur: Cursor, settings: Settings, payload: RegisterIn) -> dict:
         cur.execute("update auth.users set email_confirmed_at = now() where id = %s", (profile_id,))
 
     result = {
-        "user": account_dto(row),
+        "user": _account(row, email),
         "requires_verification": settings.require_email_verification,
         "message": (
             "Check your email to verify the account."

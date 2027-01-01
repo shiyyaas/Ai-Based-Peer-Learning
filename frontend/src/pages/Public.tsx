@@ -142,7 +142,7 @@ export function Auth({ mode }: { mode: 'login' | 'register' | 'recover' }) {
     }
     if (recover) {
       if (!validPassword(values.password))
-        return setError('Use at least 8 characters, an uppercase letter and a number.')
+        return setError('Use at least 8 characters (72 at most), an uppercase letter and a number.')
       if (values.password !== values.confirm) return setError('Passwords must match.')
       setBusy(true)
       const ok = await client.reset(token, values.password)
@@ -155,7 +155,7 @@ export function Auth({ mode }: { mode: 'login' | 'register' | 'recover' }) {
     if (register && !values.name.trim()) return setError('Enter a display name.')
     if (register) {
       if (!validPassword(password))
-        return setError('Use at least 8 characters, an uppercase letter and a number.')
+        return setError('Use at least 8 characters (72 at most), an uppercase letter and a number.')
       if (password !== values.confirm) return setError('Passwords must match.')
     }
     setBusy(true)

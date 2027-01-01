@@ -13,7 +13,10 @@ from app.services.profile_service import profile_dto
 
 # Discovery ranks in Python, so the candidate window is bounded to keep a single
 # request predictable. 500 is far beyond the size of a single campus cohort.
-MAX_CANDIDATES = 500
+# Ranking runs in Python over the whole filtered set, so the set has to be
+# bounded somewhere; 5,000 is far beyond any single college's student body.
+MAX_CANDIDATES = 5000
+CANDIDATE_BATCH = 500
 
 
 def _candidate(profile: dict) -> Candidate:
@@ -44,9 +47,16 @@ def discover(
 ) -> dict:
     # Rank the whole filtered set, then page it: paginating in SQL would order by
     # name first, so a strong match beyond the first page could never surface.
-    rows = repo.candidates(
-        cur, principal.id, query=query, subject=subject, limit=MAX_CANDIDATES, offset=0
-    )
+    rows: list[dict] = []
+    while len(rows) < MAX_CANDIDATES:
+        batch = repo.candidates(
+            cur, principal.id, query=query, subject=subject,
+            limit=min(CANDIDATE_BATCH, MAX_CANDIDATES - len(rows)), offset=len(rows),
+        )
+        rows.extend(batch)
+        if len(batch) < CANDIDATE_BATCH:
+            break
+    truncated = len(rows) >= MAX_CANDIDATES
     blocked = repo.my_blocks(cur, principal.id)
     me_profile = next((r for r in rows if str(r["id"]) == principal.id), None)
     if me_profile is None:
@@ -78,6 +88,7 @@ def discover(
     return {
         "items": results,
         "total": len(ranked),
+        "truncated": truncated,
         "coldStart": not me.teaches,
         "explanation": (
             "You have not listed a subject you can teach yet, so results favour peers who "

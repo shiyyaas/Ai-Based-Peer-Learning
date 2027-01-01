@@ -289,6 +289,13 @@ export function Scroll() {
   }, [pathname, hash])
   return null
 }
-export const validPassword = (s: string) => s.length >= 8 && /[A-Z]/.test(s) && /\d/.test(s)
+// bcrypt truncates at 72 bytes, so the API rejects anything longer; the form
+// checks the same byte count to avoid a server round trip for a lost cause.
+export const PASSWORD_MAX_BYTES = 72
+export const validPassword = (s: string) =>
+  s.length >= 8 &&
+  new TextEncoder().encode(s).length <= PASSWORD_MAX_BYTES &&
+  /[A-Z]/.test(s) &&
+  /\d/.test(s)
 export const formValues = (form: HTMLFormElement) =>
   Object.fromEntries(new FormData(form)) as Record<string, string>

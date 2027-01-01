@@ -1,4 +1,4 @@
-import { socketTicket, socketUrl } from './api'
+import { ApiError, socketTicket, socketUrl } from './api'
 
 export type RealtimeEvent = { type: string; [key: string]: unknown }
 
@@ -27,7 +27,15 @@ export function connect(onEvent: (event: RealtimeEvent) => void): () => void {
     let url: string
     try {
       url = socketUrl(await socketTicket())
-    } catch {
+    } catch (error) {
+      // A rejected ticket means the session is gone. Retrying every few seconds
+      // would keep a signed-out workspace on screen, so hand the decision to the
+      // store, which clears it.
+      if (error instanceof ApiError && error.status === 401) {
+        closed = true
+        onEvent({ type: 'signed_out' })
+        return
+      }
       scheduleRetry()
       return
     }

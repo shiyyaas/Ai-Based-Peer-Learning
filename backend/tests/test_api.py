@@ -338,13 +338,35 @@ def test_report_accepts_every_category_the_form_offers(client):
         assert response.status_code == 201, (category, response.text)
 
 
-def test_resend_verification_needs_no_session_and_does_not_leak(client):
-    known = client.post("/api/v1/auth/resend-verification",
-                        json={"email": "alice@example.test"})
+def test_resend_verification_needs_no_session_and_does_not_leak(client, monkeypatch):
+    from app.config import get_settings
+    from tests.support import connect, value
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "require_email_verification", True, raising=False)
+    email = f"unverified-{uuid.uuid4().hex[:8]}@example.test"
+    created = client.post("/api/v1/auth/register", json={
+        "name": "Unverified Student", "email": email, "password": "Practice1",
+        "acceptTerms": True,
+    })
+    assert created.status_code == 201, created.text
+    assert created.json()["requiresVerification"] is True
+
+    with connect() as conn, conn.cursor() as cur:
+        before = value(cur, "select count(*) from public.email_outbox where recipient = %s",
+                       (email,))
+
+    known = client.post("/api/v1/auth/resend-verification", json={"email": email})
     unknown = client.post("/api/v1/auth/resend-verification",
                           json={"email": "nobody@example.test"})
     assert known.status_code == unknown.status_code == 202
     assert known.json() == unknown.json()
+
+    # The unverified account gets a second message; the unknown address does not.
+    with connect() as conn, conn.cursor() as cur:
+        after = value(cur, "select count(*) from public.email_outbox where recipient = %s",
+                      (email,))
+    assert after == before + 1
 
 
 def test_socket_ticket_is_single_use(client):
@@ -357,6 +379,22 @@ def test_socket_ticket_is_single_use(client):
     ticket = response.json()["ticket"]
     assert tickets.redeem(ticket) is not None
     assert tickets.redeem(ticket) is None, "a ticket may only be used once"
+
+
+def test_ticket_store_stays_bounded(client):
+    from app import tickets
+
+    tickets.reset()
+    original = tickets.MAX_TICKETS
+    tickets.MAX_TICKETS = 5
+    try:
+        issued = [tickets.issue("profile") for _ in range(12)]
+        assert len(tickets._tickets) <= 5
+        # The newest tickets are the ones a live client can still redeem.
+        assert tickets.redeem(issued[-1]) == "profile"
+    finally:
+        tickets.MAX_TICKETS = original
+        tickets.reset()
 
 
 def test_realtime_socket_requires_a_valid_single_use_ticket(client):
@@ -538,6 +576,22 @@ def test_moderation_decision_restricts_account(client):
     blocked = client.post("/api/v1/auth/login",
                           json={"email": "bob@example.test", "password": DEMO_PASSWORD})
     assert blocked.status_code == 403
+
+
+def test_auth_responses_carry_the_signed_in_email(client):
+    email = f"mailcheck-{uuid.uuid4().hex[:8]}@example.test"
+    registered = client.post("/api/v1/auth/register", json={
+        "name": "Mail Check", "email": email, "password": "Practice1", "acceptTerms": True,
+    })
+    assert registered.status_code == 201, registered.text
+    assert registered.json()["user"]["email"] == email
+
+    signed_in = client.post("/api/v1/auth/login",
+                            json={"email": email, "password": "Practice1"})
+    assert signed_in.status_code == 200, signed_in.text
+    token = signed_in.json()["accessToken"]
+    me = client.get("/api/v1/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.json()["account"]["email"] == email
 
 
 def test_moderator_cannot_decide_a_report_about_themselves(client):
