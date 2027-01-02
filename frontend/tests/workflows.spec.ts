@@ -444,17 +444,7 @@ test('profile photo can be previewed, saved, persisted and removed', async ({ pa
   await page.goto('/app/profile')
   await page.getByRole('button', { name: /^(Add|Change) photo$/ }).click()
   const dialog = page.getByRole('dialog')
-  const image = await page.evaluate(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 32
-    const context = canvas.getContext('2d')!
-    context.fillStyle = '#2966ff'
-    context.fillRect(0, 0, 32, 32)
-    return canvas.toDataURL('image/png').split(',')[1]
-  })
-  await dialog.getByLabel('Choose profile photo').setInputFiles({
-    name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64'),
-  })
+  await dialog.getByLabel('Choose profile photo').setInputFiles('public/alex.webp')
   const uploaded = 'img[src^="data:image/jpeg;base64,"]'
   await expect(dialog.locator(uploaded)).toBeVisible()
   await dialog.getByRole('button', { name: 'Save photo' }).click()
