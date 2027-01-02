@@ -293,6 +293,30 @@ export function Scroll() {
   }, [pathname, hash])
   return null
 }
+/**
+ * Height of the visible viewport in pixels.
+ *
+ * `100dvh` handles a collapsing address bar, but a browser that overlays the
+ * on-screen keyboard (iOS Safari) leaves the layout viewport at full height, so
+ * a bottom-anchored composer would sit under the keyboard. The visual viewport
+ * shrinks in both cases, so the shell uses it as its pixel height.
+ */
+export function useShellHeight(): number | undefined {
+  const [height, setHeight] = useState<number>()
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const sync = () => setHeight(Math.round(viewport.height))
+    sync()
+    viewport.addEventListener('resize', sync)
+    viewport.addEventListener('scroll', sync)
+    return () => {
+      viewport.removeEventListener('resize', sync)
+      viewport.removeEventListener('scroll', sync)
+    }
+  }, [])
+  return height
+}
 // bcrypt truncates at 72 bytes, so the API rejects anything longer; the form
 // checks the same byte count to avoid a server round trip for a lost cause.
 export const PASSWORD_MAX_BYTES = 72

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from psycopg import Cursor
 
 from app.db import Principal
@@ -134,6 +136,10 @@ def discover(
 
 
 def peer_detail(cur: Cursor, principal: Principal, peer_id: str) -> dict:
+    try:
+        UUID(peer_id)
+    except ValueError:
+        raise not_found("Student") from None
     row = repo.peer_row(cur, principal.id, peer_id)
     if not row:
         raise not_found("Student")

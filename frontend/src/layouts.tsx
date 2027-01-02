@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { client, current, connections, useData, visible } from './services/client'
-import { Avatar, Go } from './ui'
+import { Avatar, Go, useShellHeight } from './ui'
 function Brand({ admin = false, recovery = false, compact = false }: { admin?: boolean; recovery?: boolean; compact?: boolean }) {
   return (
     <Link
@@ -189,6 +189,10 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
     }
   }
   const location = useLocation()
+  // The messaging workspace owns the viewport height instead of growing the
+  // document, so its header and composer stay put while the thread scrolls.
+  const fill = location.pathname === '/app/messages'
+  const shellHeight = useShellHeight()
   if (!data.ready)
     return (
       <div className="grid min-h-screen place-items-center bg-canvas">
@@ -214,6 +218,16 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
           r.status === 'Pending' &&
           visible(data).some((p) => p.id === r.peer),
       ).length
+  const badgeFor = (label: string) =>
+    admin
+      ? ['Reports and Moderation'].includes(label)
+        ? pending
+        : 0
+      : label === 'Requests'
+        ? pending
+        : label === 'Messages'
+          ? data.unread
+          : 0
   const links = admin
     ? [
         [LayoutDashboard, 'Overview', '/admin'],
@@ -234,7 +248,8 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
     client.logout()
   }
   const link = ([Icon, label, to]: [typeof Users, string, string], compact: boolean) => {
-    const hasBadge = pending > 0 && ['Requests', 'Reports and Moderation'].includes(label)
+    const count = badgeFor(label)
+    const hasBadge = count > 0
     return (
       <NavLink
         to={to}
@@ -246,8 +261,8 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
         className={'navlink' + (compact ? ' relative justify-center !gap-0 !px-0' : '')}
         key={to}
         onClick={() => set(false)}
-        aria-label={compact ? label : undefined}
-        title={compact ? label + (hasBadge ? ' (' + pending + ' pending)' : '') : undefined}
+        aria-label={compact ? label + (hasBadge ? ' (' + count + ' new)' : '') : undefined}
+        title={compact ? label + (hasBadge ? ' (' + count + ' new)' : '') : undefined}
       >
         <Icon size={20} aria-hidden="true" />
         {!compact && <span>{label}</span>}
@@ -257,7 +272,8 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
               ? 'absolute -top-0.5 -right-0.5 rounded-full min-w-5 px-1 text-[10px] leading-5 text-center bg-primary text-white'
               : 'ml-auto rounded-full px-2 bg-primary text-white'}
           >
-            {compact && pending > 99 ? '99+' : pending}
+            {count > 99 ? '99+' : count}
+            <span className="sr-only"> new</span>
           </span>
         )}
       </NavLink>
@@ -286,11 +302,15 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
     </nav>
   )
   return (
-    <div className="flex min-h-screen">
+    <div
+      className={'flex ' + (fill ? 'h-dvh overflow-hidden' : 'min-h-screen')}
+      style={fill && shellHeight ? { height: shellHeight } : undefined}
+    >
       <aside
         id="workspace-sidebar"
         data-collapsed={collapsed}
-        className={'hidden lg:flex flex-col sticky top-0 h-screen overflow-auto shrink-0 bg-surface border-r border-line ' +
+        className={'hidden lg:flex flex-col overflow-y-auto shrink-0 bg-surface border-r border-line ' +
+          (fill ? 'h-full ' : 'sticky top-0 h-screen ') +
           (collapsed ? 'w-20 p-3 gap-6' : 'w-64 p-6 gap-8')}
       >
         <div className={'flex items-center ' + (collapsed ? 'flex-col gap-3' : 'justify-between')}>
@@ -309,8 +329,8 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
         </div>
         {navigation(collapsed)}
       </aside>
-      <div className="flex-1 min-w-0">
-        <div className="lg:hidden bg-surface px-4 py-3 border-b border-line">
+      <div className={'flex-1 min-w-0 ' + (fill ? 'flex min-h-0 flex-col' : '')}>
+        <div className="shrink-0 lg:hidden bg-surface px-4 py-3 border-b border-line">
           <div className="between">
             <Brand admin={admin} />
             <button
@@ -335,18 +355,21 @@ export function Page({
   actions,
   children,
   compact = false,
+  fill = false,
 }: {
   title: string
   description?: string
   actions?: ReactNode
   children: ReactNode
   compact?: boolean
+  /** Own the viewport height instead of growing the document (messaging). */
+  fill?: boolean
 }) {
   const me = current(useData())
 
   return (
     <>
-      <header className="bg-surface border-b border-line px-4 md:px-8 py-4">
+      <header className="shrink-0 bg-surface border-b border-line px-4 md:px-8 py-4">
         <div className="max-w-screen-xl mx-auto between">
           <div className="field">
             <h1>{title}</h1>
@@ -377,8 +400,11 @@ export function Page({
       </header>
       <main
         className={
-          'max-w-screen-xl mx-auto px-4 md:px-8 py-6 md:py-8 stack ' +
-          (compact ? 'gap-6' : 'md:gap-8')
+          fill
+            ? 'flex w-full max-w-[1400px] mx-auto flex-1 min-h-0 flex-col px-2 py-2 md:px-4 md:py-3 ' +
+              (compact ? 'gap-4' : 'gap-6')
+            : 'max-w-screen-xl mx-auto px-4 md:px-8 py-6 md:py-8 stack ' +
+              (compact ? 'gap-6' : 'md:gap-8')
         }
       >
         {children}

@@ -264,8 +264,13 @@ test('qualifications, all three verdicts, save, reorder and remove', async ({ pa
   await link('Edit academic preferences')
   await fill('Marks or percentage', '90')
   await click('Save & find recommendations')
-  await expect(page.getByText('Eligible programmes', { exact: false }).first()).toBeVisible()
-  await expect(page.getByText('Needs information', { exact: true })).toHaveCount(0)
+  const eligible = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: /^Eligible programmes/ }) })
+  await expect(eligible).toBeVisible()
+  await expect(eligible.locator('article.panel')).not.toHaveCount(0)
+  // Unknowns are always listed in their own section (D06/D07), never in this one.
+  await expect(eligible.getByText('Needs information', { exact: true })).toHaveCount(0)
   await link('Edit academic preferences')
   await fill('Relevant subjects', '')
   await click('Save & find recommendations')

@@ -281,6 +281,8 @@ def test_peer_discovery_respects_visibility_and_blocks(client):
     blocked = client.get("/api/v1/me", headers=alice).json()["account"]["blocked"]
     assert {"id": bob_id, "name": "Bob Nair"} in blocked, "blocked list names the peer"
     assert client.get("/api/v1/peers/" + bob_id, headers=alice).status_code == 404
+    # A hand-typed or stale link must not reach the uuid cast in SQL.
+    assert client.get("/api/v1/peers/maya", headers=alice).status_code == 404
 
 
 def test_hidden_student_cannot_be_invited(client):

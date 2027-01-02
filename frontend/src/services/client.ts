@@ -66,6 +66,7 @@ export interface Client {
   respond(id: string, status: 'Accepted' | 'Declined' | 'Cancelled'): Promise<boolean>
   send(peer: string, text: string): Promise<boolean>
   history(peer: string, before: string, beforeId?: string): Promise<Message[]>
+  markRead(peer: string): Promise<void>
   block(peer: string, blocked: boolean): Promise<boolean>
   report(peer: string, context: string, category: string, text: string): Promise<boolean>
   academic(values: Academic): Promise<boolean>
@@ -480,6 +481,26 @@ function store(): Client {
         // rejection so it can stop its spinner.
         fail(error)
         throw error
+      }
+    },
+    async markRead(peer) {
+      const conversation = state.conversations.find((item) => item.peer === peer)
+      if (!conversation?.unread) return
+      try {
+        // The server-side marker is the source of truth; the local update only
+        // avoids refetching the whole workspace snapshot to clear a badge.
+        const result = await api.post<{ unread: number }>(
+          `/conversations/${conversation.id}/read`,
+        )
+        publish({
+          unread: result.unread,
+          conversations: state.conversations.map((item) =>
+            item.peer === peer ? { ...item, unread: 0 } : item,
+          ),
+        })
+      } catch {
+        // Failing to clear a marker must not interrupt reading the thread; the
+        // next event or visit retries it.
       }
     },
     send(peer, text) {

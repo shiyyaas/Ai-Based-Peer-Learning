@@ -43,6 +43,7 @@ This folder holds the initial research phase, follow-up studies, two reproducibl
 | R16 | Data capacity (in [R12 §R16](R12-catalogue-maintenance.md)) | Estimate | 100–150 records, 13–22 h first pass, 5–9 h per annual refresh |
 | R17 | [Stitch-first technology stack review](R17-tech-stack-stitch-supabase.md) | Recommendation pending approval | React/Vite/Tailwind + FastAPI + Supabase PostgreSQL/Auth; preserves Python experiments |
 | R18 | [Website UI and screen inventory](R18-website-ui-and-screen-inventory.md) | Researched; designs pending | Competitor UI evidence, 22 core screen proposals + optional comparison, controls and responsive layouts |
+| R19 | [Messaging interface](R19-messaging-ui.md) | Complete + implemented | One scrolling history inside a height-owning shell; unread, grouping, date separators, paging that holds the reader's place; 11 new browser tests |
 
 ## Experiments
 
