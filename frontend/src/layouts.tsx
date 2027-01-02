@@ -14,23 +14,26 @@ import {
   Shield,
   Boxes,
   PanelLeftClose,
+  PanelLeftOpen,
   X,
 } from 'lucide-react'
 import { client, current, connections, useData, visible } from './services/client'
 import { Avatar, Go } from './ui'
-function Brand({ admin = false, recovery = false }: { admin?: boolean; recovery?: boolean }) {
+function Brand({ admin = false, recovery = false, compact = false }: { admin?: boolean; recovery?: boolean; compact?: boolean }) {
   return (
     <Link
       to={admin ? '/admin' : '/'}
       className="flex flex-nowrap items-center gap-2 min-w-0 text-ink hover:no-underline"
+      title={compact ? (admin ? 'CampusBridge Admin' : 'CampusBridge') : undefined}
     >
       <span
         className={
-          'w-3.5 h-3.5 shrink-0 rounded-full border border-ink ' +
+          (compact ? 'w-7 h-7 ' : 'w-3.5 h-3.5 ') +
+          'shrink-0 rounded-full border border-ink ' +
           (admin ? 'bg-inverse' : 'bg-primary')
         }
       />
-      <span className="flex flex-col leading-none min-w-0">
+      <span className={compact ? 'sr-only' : 'flex flex-col leading-none min-w-0'}>
         <h2 className="whitespace-nowrap leading-6">{recovery ? 'EduMatch' : 'CampusBridge'}</h2>
         {admin && (
           <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -169,7 +172,22 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
   const data = useData(),
     me = current(data)
   const [open, set] = useState(false),
-    [collapsed, collapse] = useState(false)
+    [collapsed, collapse] = useState(() => {
+      try {
+        return localStorage.getItem('campusbridge.sidebar.collapsed') === 'true'
+      } catch {
+        return false
+      }
+    })
+  const toggleSidebar = () => {
+    const next = !collapsed
+    collapse(next)
+    try {
+      localStorage.setItem('campusbridge.sidebar.collapsed', String(next))
+    } catch {
+      // The sidebar still works when browser storage is unavailable.
+    }
+  }
   const location = useLocation()
   if (!data.ready)
     return (
@@ -198,7 +216,7 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
       ).length
   const links = admin
     ? [
-        [Shield, 'Overview', '/admin'],
+        [LayoutDashboard, 'Overview', '/admin'],
         [Boxes, 'Catalogue Management', '/admin/catalogue'],
         [Shield, 'Reports and Moderation', '/admin/reports'],
       ]
@@ -215,37 +233,53 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
   const signOut = () => {
     client.logout()
   }
-  const link = ([Icon, label, to]: [typeof Users, string, string]) => (
-    <NavLink
-      to={to}
-      end={
-        to === '/app' ||
-        to === '/admin' ||
-        (to === '/app/education' && location.pathname.endsWith('/saved'))
-      }
-      className="navlink"
-      key={to}
-      onClick={() => set(false)}
-    >
-      <Icon size={20} />
-      <span>{label}</span>
-      {pending > 0 && ['Requests', 'Reports and Moderation'].includes(label) && (
-        <span className="ml-auto rounded-full px-2 bg-primary text-white">{pending}</span>
-      )}
-    </NavLink>
-  )
-  const navigation = (
+  const link = ([Icon, label, to]: [typeof Users, string, string], compact: boolean) => {
+    const hasBadge = pending > 0 && ['Requests', 'Reports and Moderation'].includes(label)
+    return (
+      <NavLink
+        to={to}
+        end={
+          to === '/app' ||
+          to === '/admin' ||
+          (to === '/app/education' && location.pathname.endsWith('/saved'))
+        }
+        className={'navlink' + (compact ? ' relative justify-center !gap-0 !px-0' : '')}
+        key={to}
+        onClick={() => set(false)}
+        aria-label={compact ? label : undefined}
+        title={compact ? label + (hasBadge ? ' (' + pending + ' pending)' : '') : undefined}
+      >
+        <Icon size={20} aria-hidden="true" />
+        {!compact && <span>{label}</span>}
+        {hasBadge && (
+          <span
+            className={compact
+              ? 'absolute -top-0.5 -right-0.5 rounded-full min-w-5 px-1 text-[10px] leading-5 text-center bg-primary text-white'
+              : 'ml-auto rounded-full px-2 bg-primary text-white'}
+          >
+            {compact && pending > 99 ? '99+' : pending}
+          </span>
+        )}
+      </NavLink>
+    )
+  }
+  const navigation = (compact = false) => (
     <nav className="flex flex-col gap-1 flex-1" aria-label={admin ? 'Administration' : 'Workspace'}>
-      {(links as [typeof Users, string, string][]).slice(0, admin ? 3 : 6).map(link)}
+      {(links as [typeof Users, string, string][]).slice(0, admin ? 3 : 6).map((item) => link(item, compact))}
       <div className="mt-auto pt-6">
         <div className="rule">
           {admin ? (
-            <button className="navlink w-full" onClick={signOut}>
-              <LogOut size={20} />
-              Sign out
+            <button
+              className={'navlink w-full' + (compact ? ' justify-center !gap-0 !px-0' : '')}
+              onClick={signOut}
+              aria-label={compact ? 'Sign out' : undefined}
+              title={compact ? 'Sign out' : undefined}
+            >
+              <LogOut size={20} aria-hidden="true" />
+              {!compact && 'Sign out'}
             </button>
           ) : (
-            (links as [typeof Users, string, string][]).slice(6).map(link)
+            (links as [typeof Users, string, string][]).slice(6).map((item) => link(item, compact))
           )}
         </div>
       </div>
@@ -253,25 +287,30 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
   )
   return (
     <div className="flex min-h-screen">
-      {!collapsed && (
-        <aside className="hidden lg:flex flex-col sticky top-0 h-screen overflow-auto w-64 shrink-0 bg-surface border-r border-line p-6 gap-8">
-          <div className="flex items-center justify-between">
-            <Brand admin={admin} />
-            <button
-              aria-label="Collapse sidebar"
-              onClick={() => collapse(true)}
-              className="p-1 text-muted"
-            >
-              <PanelLeftClose size={18} />
-            </button>
-          </div>
-          {navigation}
-        </aside>
-      )}
+      <aside
+        id="workspace-sidebar"
+        data-collapsed={collapsed}
+        className={'hidden lg:flex flex-col sticky top-0 h-screen overflow-auto shrink-0 bg-surface border-r border-line ' +
+          (collapsed ? 'w-20 p-3 gap-6' : 'w-64 p-6 gap-8')}
+      >
+        <div className={'flex items-center ' + (collapsed ? 'flex-col gap-3' : 'justify-between')}>
+          <Brand admin={admin} compact={collapsed} />
+          <button
+            type="button"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            aria-controls="workspace-sidebar"
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={toggleSidebar}
+            className="p-2 rounded-md text-muted hover:bg-container"
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+        </div>
+        {navigation(collapsed)}
+      </aside>
       <div className="flex-1 min-w-0">
-        <div
-          className={(collapsed ? '' : 'lg:hidden ') + 'bg-surface px-4 py-3 border-b border-line'}
-        >
+        <div className="lg:hidden bg-surface px-4 py-3 border-b border-line">
           <div className="between">
             <Brand admin={admin} />
             <button
@@ -283,22 +322,7 @@ export function Workspace({ admin = false }: { admin?: boolean }) {
               {open ? <X /> : <Menu />}
             </button>
           </div>
-          {open && (
-            <div className="pt-4">
-              {navigation}
-              {collapsed && (
-                <button
-                  onClick={() => {
-                    set(false)
-                    collapse(false)
-                  }}
-                  className="quiet hidden lg:block"
-                >
-                  Expand sidebar
-                </button>
-              )}
-            </div>
-          )}
+          {open && <div className="pt-4">{navigation()}</div>}
         </div>
         <Outlet />
       </div>
