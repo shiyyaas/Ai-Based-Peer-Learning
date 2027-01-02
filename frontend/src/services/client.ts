@@ -18,6 +18,7 @@ import type {
   ConversationDTO,
   MessageDTO,
   ProfileDTO,
+  PeerDTO,
   RecordDTO,
   RequestDTO,
   ReportDTO,
@@ -111,6 +112,24 @@ function toProfile(dto: ProfileDTO): Profile {
     visibility: dto.visibility,
     programme: dto.programme ?? undefined,
   }
+}
+
+function toPeerProfile(peer: PeerDTO): Profile {
+  return { ...toProfile(peer.profile), match: peer.match }
+}
+
+export async function searchPeers(
+  filters: Record<string, string>, offset: number, limit: number,
+): Promise<{ items: Profile[]; total: number; truncated: boolean }> {
+  const params = new URLSearchParams({ ...filters, offset: String(offset), limit: String(limit) })
+  const result = await api.get<{ items: PeerDTO[]; total: number; truncated: boolean }>(
+    '/peers?' + params.toString(),
+  )
+  return { ...result, items: result.items.map(toPeerProfile) }
+}
+
+export async function fetchPeer(id: string): Promise<Profile> {
+  return toPeerProfile(await api.get<PeerDTO>('/peers/' + encodeURIComponent(id)))
 }
 
 function toAccount(dto: SnapshotDTO['account']): Account {

@@ -220,8 +220,19 @@ def test_peer_discovery_respects_visibility_and_blocks(client):
     assert "Bob Nair" in names, "a mutual subject match is ranked"
     assert "Admin User" not in names, "administrators are not peer candidates"
 
-    # Carol shares no subject, so she only appears through an explicit search,
-    # which is also how the same-university visibility rule gets exercised.
+    # An unmatched student is discoverable without a search or shared subject.
+    assert "Carol Thomas" in names
+    assert "Hidden Student" not in names
+    ordered = [item["profile"]["name"] for item in peers["items"]]
+    assert ordered.index("Bob Nair") < ordered.index("Carol Thomas")
+    mutual = client.get("/api/v1/peers?mode=mutual", headers=alice).json()
+    assert {item["profile"]["name"] for item in mutual["items"]} == {"Bob Nair"}
+    subject_search = client.get("/api/v1/peers?q=Data%20Structures", headers=alice).json()
+    assert "Bob Nair" in {item["profile"]["name"] for item in subject_search["items"]}
+    first = client.get("/api/v1/peers?limit=1", headers=alice).json()
+    second = client.get("/api/v1/peers?limit=1&offset=1", headers=alice).json()
+    assert first["total"] == second["total"] == 2
+    assert first["items"][0]["profile"]["id"] != second["items"][0]["profile"]["id"]
     search = client.get("/api/v1/peers?q=Carol", headers=alice).json()
     assert "Carol Thomas" in {item["profile"]["name"] for item in search["items"]}
     hidden_search = client.get("/api/v1/peers?q=Hidden", headers=alice).json()

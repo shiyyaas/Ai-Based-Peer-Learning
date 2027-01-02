@@ -72,7 +72,7 @@ test('registered peers exchange a request and messages in the same tab', async (
   await signOut(page)
   await signIn(page, 'student@example.test')
   await link('Find peers')
-  await page.getByRole('button', { name: 'Find a helper' }).click()
+  await expect(page.getByRole('button', { name: 'All peers' })).toHaveAttribute('aria-pressed', 'true')
   await fill('Search subjects or skills', name)
   await click('Filter')
   const card = page.getByRole('article').filter({ hasText: name }).first()

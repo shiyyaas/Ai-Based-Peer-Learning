@@ -30,6 +30,12 @@ CANDIDATE_SQL = (
         or p.display_name ilike '%%' || %(query)s || '%%'
         or p.course ilike '%%' || %(query)s || '%%'
         or p.school ilike '%%' || %(query)s || '%%'
+        or exists (
+          select 1 from public.profile_subjects ps
+          join public.subjects s on s.id = ps.subject_id
+          where ps.profile_id = p.id
+            and s.name ilike '%%' || %(query)s || '%%'
+        )
       )
       and (
         %(subject)s = ''
@@ -79,7 +85,8 @@ def peer_row(cur: Cursor, viewer_id: str, peer_id: str) -> dict | None:
              or (c.recipient_id = %(viewer)s and c.sender_id = p.id)
           order by c.created_at desc limit 1
         ) cr on true
-        where p.id = %(peer)s and p.deleted_at is null
+        where p.id = %(peer)s and p.id <> %(viewer)s and p.deleted_at is null
+          and p.onboarding_complete and p.status = 'active' and p.role = 'student'
         """,
         {"viewer": viewer_id, "peer": peer_id},
     )

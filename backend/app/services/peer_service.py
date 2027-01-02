@@ -41,6 +41,12 @@ def discover(
     *,
     query: str = "",
     subject: str = "",
+    mode: str = "all",
+    level: str = "",
+    language: str = "",
+    slot: str = "",
+    format: str = "",
+    programme: str = "",
     limit: int = 30,
     offset: int = 0,
     weights: PeerWeights | None = None,
@@ -71,16 +77,36 @@ def discover(
         from app.repositories import profiles as profile_repo
         me_profile = profile_repo.get_profile(cur, principal.id) or {}
     me = _candidate(profile_dto(me_profile))
-    candidates = [_candidate(profile_dto(row)) for row in rows if str(row["id"]) not in blocked]
+    profiles = {str(row["id"]): profile_dto(row) for row in rows}
+    def passes(profile: dict) -> bool:
+        return (
+            (not language or profile["language"] == language)
+            and (not slot or profile["slot"] == slot)
+            and (not format or profile["format"] == format)
+            and (not programme or profile["programme"] == programme)
+            and (not (subject or level) or any(
+                (not subject or s["name"].casefold() == subject.strip().casefold())
+                and (not level or s["level"] == level)
+                for s in profile["subjects"]
+            ))
+        )
+    candidates = [_candidate(profile) for peer_id, profile in profiles.items()
+                  if peer_id not in blocked and passes(profile)]
     by_id = {str(row["id"]): row for row in rows}
 
     ranked = rank(me, candidates, k=MAX_CANDIDATES, weights=weights or PeerWeights(),
                   exclude=blocked, explore_slot=offset == 0,
-                  include_unmatched=bool(query))
+                  include_unmatched=True)
+    if mode != "all":
+        ranked = [item for item in ranked if (
+            item["mutual"] if mode == "mutual" else
+            item["teachesWhatIWant"] if mode == "helper" else
+            item["iTeachWhatTheyWant"]
+        )]
     results = []
     for item in ranked[offset:offset + limit]:
         row = by_id[item["peerId"]]
-        profile = profile_dto(row)
+        profile = profiles[item["peerId"]]
         results.append({
             "profile": profile,
             "match": {

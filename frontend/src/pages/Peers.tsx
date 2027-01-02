@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { Page } from '../layouts'
 import { Avatar, Go, Button, Modal, Confirm, Field, Select, SearchBox, Empty, Tabs } from '../ui'
-import { client, current, connections, useData, active, visible } from '../services/client'
+import { client, current, connections, useData, active, visible, searchPeers, fetchPeer } from '../services/client'
 import {
   firstName,
   dateLabel,
@@ -275,7 +275,8 @@ function Connect({ peer, programme }: { peer: Profile; programme?: string }) {
     </>
   )
 }
-const modes = ['Mutual exchange', 'Find a helper', 'Help others']
+const modes = ['All peers', 'Mutual exchange', 'Find a helper', 'Help others']
+const peerPageSize = 12
 const initial = { query: '', subject: '', level: '', language: '', slot: '', format: '' }
 export function FindPeers() {
   const data = useData(),
@@ -284,49 +285,49 @@ export function FindPeers() {
     programme = params.get('programme') || undefined
   const [mode, setMode] = useState(modes[0]),
     [filters, set] = useState(initial),
-    [applied, apply] = useState(initial)
+    [applied, apply] = useState(initial),
+    [page, setPage] = useState(0),
+    [directory, setDirectory] = useState<{ items: Profile[]; total: number; truncated: boolean }>({
+      items: [], total: 0, truncated: false,
+    }),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState('')
   const change = (key: keyof typeof initial) => (v: string) => set({ ...filters, [key]: v })
-  const candidates = visible(data).filter((p) => discoverable(me, p))
-  const results = candidates
-    .filter((p) => {
-      if (programme && p.programme !== programme) return false
-      const m = match(me, p)
-      if (
-        !programme &&
-        me.subjects.length &&
-        !(mode === modes[0] ? m.mutual : mode === modes[1] ? m.teaches.length : m.learns.length)
-      )
-        return false
-      const { query, subject, level, language, slot, format } = applied
-      return (
-        (!language || p.language === language) &&
-        (!slot || p.slot === slot) &&
-        (!format || p.format === format) &&
-        p.subjects.some(
-          (s) =>
-            (!subject || s.name === subject) &&
-            (!level || s.level === level) &&
-            [p.name, p.school, s.name].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
-        )
-      )
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setError('')
+    const { query, ...otherFilters } = applied
+    searchPeers({
+      ...otherFilters, q: query.trim().slice(0, 80),
+      mode: ['all', 'mutual', 'helper', 'help'][modes.indexOf(mode)],
+      programme: programme ?? '',
+    }, page * peerPageSize, peerPageSize).then((result) => {
+      if (!cancelled) setDirectory(result)
+    }).catch(() => {
+      if (!cancelled) setError('Could not load peers. Try applying the filters again.')
+    }).finally(() => {
+      if (!cancelled) setLoading(false)
     })
-    .sort((a, b) => match(me, b).rank - match(me, a).rank)
-    .slice(0, 5)
+    return () => { cancelled = true }
+  }, [applied, mode, page, programme, data])
+  const results = loading || error ? [] : directory.items
   return (
     <Page
       title="Find peers"
-      description="Search demo students by subject, learning mode, and shared availability."
+      description="Search students by name, college, course or subject. Compatible peers appear first."
       actions={null}
     >
       <form
         className="panel gap-6"
         onSubmit={(e) => {
           e.preventDefault()
-          apply(filters)
+          setPage(0)
+          apply({ ...filters })
         }}
       >
         <div className="between">
-          <Tabs label="Learning mode" items={modes} value={mode} onChange={setMode} />
+          <Tabs label="Learning mode" items={modes} value={mode} onChange={(value) => { setMode(value); setPage(0) }} />
           <div className="w-full xl:max-w-sm">
             <SearchBox
               value={filters.query}
@@ -374,7 +375,7 @@ export function FindPeers() {
         </div>
         <div className="between">
           <small>
-            {results.length} peers{' '}
+            {loading ? "Loading peers…" : error ? "Search unavailable" : directory.total + " peers"}{' '}
             {programme && '· ' + data.records.find((r) => r.id === programme)?.name}
           </small>
           <div className="row">
@@ -387,6 +388,8 @@ export function FindPeers() {
               onClick={() => {
                 set(initial)
                 apply(initial)
+                setMode(modes[0])
+                setPage(0)
                 paramsSet({})
               }}
             >
@@ -447,7 +450,20 @@ export function FindPeers() {
           )
         })}
       </div>
-      {!results.length && (
+      {error && <p role="alert" className="banner">{error}</p>}
+      {loading && <p role="status">Loading peers…</p>}
+      {!loading && !error && directory.truncated && (
+        <p className="banner">More peers may be available. Narrow your search to find them.</p>
+      )}
+      {!loading && !error && (page > 0 || directory.total > peerPageSize) && (
+        <div className="row justify-between">
+          <Button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
+          <small>Page {page + 1} of {Math.max(1, Math.ceil(directory.total / peerPageSize))}</small>
+          <Button disabled={(page + 1) * peerPageSize >= directory.total}
+            onClick={() => setPage(page + 1)}>Next</Button>
+        </div>
+      )}
+      {!loading && !error && !results.length && (
         <Empty>
           <h2>No matching peers</h2>
           <p>Try a different learning mode or widen your filters.</p>
@@ -532,8 +548,23 @@ function Safety({ peer, context }: { peer: Profile; context: string }) {
 export function PeerProfile() {
   const { id } = useParams(),
     data = useData(),
-    p = visible(data).find((p) => p.id === id)
+    existing = visible(data).find((p) => p.id === id)
   const [params] = useSearchParams()
+  const [detail, setDetail] = useState<{ id: string; profile: Profile | null } | null>(null)
+  useEffect(() => {
+    if (!id || existing) return
+    let cancelled = false
+    setDetail(null)
+    fetchPeer(id).then((profile) => {
+      if (!cancelled) setDetail({ id, profile })
+    }).catch(() => {
+      if (!cancelled) setDetail({ id, profile: null })
+    })
+    return () => { cancelled = true }
+  }, [id, existing, data])
+  const p = existing ?? (detail?.id === id ? detail?.profile : null)
+  if (!p && id && detail?.id !== id)
+    return <Page title="Peer profile"><p role="status">Loading profile…</p></Page>
   if (!p)
     return (
       <Page title="Peer profile">

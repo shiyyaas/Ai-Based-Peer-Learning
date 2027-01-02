@@ -68,6 +68,14 @@ def snapshot(
     connections = [_request_row(row, principal.id) for row in connection_rows]
 
     conversation_rows = messaging_repo.list_conversations(cur, principal.id)
+    # A peer discovered beyond the first 100 must remain available in requests
+    # and messages. Only include profiles the existing peer-detail policy permits.
+    known = {item["profile"]["id"] for item in discovery["items"]}
+    participants = {row["peer"] for row in connections}
+    participants.update(str(row["peer_id"]) for row in conversation_rows)
+    for peer_id in sorted(participants - known):
+        if peer_repo.peer_row(cur, principal.id, peer_id):
+            discovery["items"].append(peer_service.peer_detail(cur, principal, peer_id))
     messages: list[dict] = []
     conversations = []
     for conversation in conversation_rows:
