@@ -438,3 +438,33 @@ test('desktop sidebar collapses to a persistent icon rail and mobile keeps full 
   await expect(sidebar).toHaveAttribute('data-collapsed', 'false')
   await expect(sidebar.getByRole('link', { name: 'Find peers' })).toHaveText('Find peers')
 })
+
+test('profile photo can be previewed, saved, persisted and removed', async ({ page }) => {
+  await login(page)
+  await page.goto('/app/profile')
+  await page.getByRole('button', { name: /^(Add|Change) photo$/ }).click()
+  const dialog = page.getByRole('dialog')
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 32
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#2966ff'
+    context.fillRect(0, 0, 32, 32)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await dialog.getByLabel('Choose profile photo').setInputFiles({
+    name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64'),
+  })
+  const uploaded = 'img[src^="data:image/jpeg;base64,"]'
+  await expect(dialog.locator(uploaded)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Save photo' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('main').locator(uploaded)).toBeVisible()
+  await page.reload()
+  await expect(page.locator('main').locator(uploaded)).toBeVisible()
+  await page.getByRole('button', { name: 'Change photo' }).click()
+  await dialog.getByRole('button', { name: 'Remove photo' }).click()
+  await dialog.getByRole('button', { name: 'Save photo' }).click()
+  await expect(page.getByRole('button', { name: 'Add photo' })).toBeVisible()
+  await expect(page.locator('main').locator(uploaded)).toHaveCount(0)
+})

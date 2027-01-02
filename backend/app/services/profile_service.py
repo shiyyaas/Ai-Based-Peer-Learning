@@ -9,6 +9,7 @@ from psycopg import Cursor
 from app.db import Principal
 from app.errors import AppError, invalid
 from app.repositories import profiles as repo
+from app.services.avatar import normalize_avatar
 from app.schemas.profile import (
     LEVEL_FROM_DB,
     LEVEL_TO_DB,
@@ -125,6 +126,11 @@ def get_me(cur: Cursor, principal: Principal) -> tuple[dict, dict]:
 
 def update_profile(cur: Cursor, principal: Principal, payload: ProfileUpdate) -> tuple[dict, dict]:
     values: dict = {}
+    if "photo" in payload.model_fields_set:
+        try:
+            values["avatar"] = normalize_avatar(payload.photo) if payload.photo is not None else None
+        except ValueError as exc:
+            raise invalid(str(exc), {"field": "photo"}) from exc
     for field, column in PROFILE_COLUMNS.items():
         value = getattr(payload, field)
         if value is not None:

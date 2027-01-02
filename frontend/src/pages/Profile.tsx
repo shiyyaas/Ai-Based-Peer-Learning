@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, X, Eye, Check, Download } from 'lucide-react'
+import { Plus, X, Eye, Check, Download, Camera } from 'lucide-react'
 import { Page } from '../layouts'
 import {
   Avatar,
@@ -256,10 +256,90 @@ export function Onboarding() {
     </Page>
   )
 }
+async function preparePhoto(file: File): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+    throw new Error('Choose a JPG, PNG or WebP image.')
+  if (file.size > 10 * 1024 * 1024)
+    throw new Error('Choose an image smaller than 10 MB.')
+  const image = await createImageBitmap(file)
+  try {
+    if (!image.width || !image.height || image.width * image.height > 40_000_000)
+      throw new Error('Choose a smaller image.')
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 256
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('This browser could not prepare the image.')
+    const side = Math.min(image.width, image.height)
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, 256, 256)
+    context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2,
+      side, side, 0, 0, 256, 256)
+    // Send a small cropped thumbnail, not the original photo or metadata.
+    const result = canvas.toDataURL('image/jpeg', 0.82)
+    if (!result.startsWith('data:image/jpeg;base64,') || result.length > 100_000)
+      throw new Error('Could not prepare the image. Choose another photo.')
+    return result
+  } finally {
+    image.close()
+  }
+}
+
+function PhotoEditor({ person, close }: { person: Profile; close: () => void }) {
+  const [pending, setPending] = useState<string | null | undefined>(undefined)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const photo = pending === undefined ? person.photo : pending ?? undefined
+  return (
+    <Modal title="Profile photo" close={close}>
+      <div className="flex flex-col items-center gap-3">
+        <Avatar person={{ ...person, photo }} size={112} />
+        <small>Preview</small>
+      </div>
+      <Field label="Choose profile photo" hint="JPG, PNG or WebP. Up to 10 MB. The image is cropped to a square.">
+        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+          onChange={async (event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (!file) return
+            setBusy(true)
+            setError('')
+            try {
+              setPending(await preparePhoto(file))
+            } catch (reason) {
+              setError(reason instanceof Error ? reason.message : 'Could not read the image.')
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      </Field>
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      <small>Your profile visibility also applies to your photo.</small>
+      <div className="row justify-between">
+        <Button disabled={busy || !photo} onClick={() => { setPending(null); setError('') }}>
+          Remove photo
+        </Button>
+        <Button primary disabled={busy || pending === undefined} onClick={async () => {
+          if (pending === undefined) return
+          setBusy(true)
+          try {
+            if (await client.updatePhoto(pending)) close()
+          } finally {
+            setBusy(false)
+          }
+        }}>
+          {busy ? 'Please wait…' : 'Save photo'}
+        </Button>
+      </div>
+    </Modal>
+  )
+}
+
 export function MyProfile() {
   const me = current(useData()),
     [dialog, set] = useState(''),
     [draft, edit] = useState<Profile>(me),
+    [photoOpen, setPhotoOpen] = useState(false),
     [subject, select] = useState<Subject>()
   function open(title: string, s?: Subject) {
     edit(me)
@@ -291,7 +371,14 @@ export function MyProfile() {
       <section className="panel md:p-8 gap-6">
         <div className="between">
           <div className="row gap-6">
-            <Avatar person={me} size={80} />
+            <div className="flex flex-col items-center gap-1">
+              <Avatar person={me} size={80} />
+              <button type="button" className="quiet row gap-1"
+                onClick={() => setPhotoOpen(true)}>
+                <Camera size={15} />
+                {me.photo ? 'Change photo' : 'Add photo'}
+              </button>
+            </div>
             <div className="field">
               <h2 className="text-[26px] leading-8">{me.name}</h2>
               <p>{[me.school, me.course, me.year].filter(Boolean).join(' · ')}</p>
@@ -361,6 +448,7 @@ export function MyProfile() {
           </section>
         ))}
       </div>
+      {photoOpen && <PhotoEditor person={me} close={() => setPhotoOpen(false)} />}
       {dialog === 'Remove subject' ? (
         <Confirm
           title={dialog}

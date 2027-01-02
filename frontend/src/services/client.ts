@@ -59,6 +59,7 @@ export interface Client {
   update(
     values: Partial<Profile> & { email?: string; setup?: boolean; availability?: string[] },
   ): Promise<boolean>
+  updatePhoto(photo: string | null): Promise<boolean>
   password(current: string, password: string): Promise<boolean>
   remove(password: string): Promise<boolean>
   request(peer: string, subject: string, text: string, programme?: string): Promise<boolean>
@@ -411,6 +412,12 @@ function store(): Client {
           if (source[key] !== undefined) payload[key] = source[key]
         }
         const result = await api.patch<{ message: string }>('/me', payload)
+        return result.message
+      })
+    },
+    updatePhoto(photo) {
+      return act(async () => {
+        const result = await api.patch<{ message: string }>('/me', { photo })
         return result.message
       })
     },

@@ -30,11 +30,15 @@ export function Go({
 }
 export function Avatar({ person, size = 56 }: { person: Profile; size?: number }) {
   const style = { width: size, height: size }
-  return person.photo ? (
+  const photo = person.photo
+  const src = photo?.startsWith('data:image/jpeg;base64,')
+    ? photo
+    : photo && /^[a-zA-Z0-9_-]+$/.test(photo) ? '/' + photo + '.webp' : undefined
+  return src ? (
     <img
       style={style}
       className="rounded-full object-cover border border-line shrink-0"
-      src={'/' + person.photo + '.webp'}
+      src={src}
       alt=""
     />
   ) : (

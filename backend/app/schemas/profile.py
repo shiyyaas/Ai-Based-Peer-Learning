@@ -137,6 +137,7 @@ class AcademicOut(ApiModel):
 
 
 class ProfileUpdate(ApiModel):
+    photo: str | None = Field(default=None, max_length=100_000)
     name: str | None = Field(default=None, min_length=1, max_length=80)
     school: str | None = Field(default=None, max_length=120)
     course: str | None = Field(default=None, max_length=120)

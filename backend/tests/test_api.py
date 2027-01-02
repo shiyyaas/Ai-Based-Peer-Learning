@@ -6,10 +6,13 @@ the real migrations and RLS policies. Nothing is mocked.
 
 from __future__ import annotations
 
+import base64
+from io import BytesIO
 import uuid
 from urllib.parse import quote
 
 import pytest
+from PIL import Image
 
 from app import notifications
 from tests.conftest import DEMO_PASSWORD, login
@@ -201,6 +204,39 @@ def test_profile_update_and_academic(client):
     })
     assert academic.status_code == 200
     assert academic.json()["academic"]["marks"] == "91"
+
+
+def test_profile_photo_lifecycle_and_visibility(client):
+    alice = login(client, "alice@example.test")
+    bob = login(client, "bob@example.test")
+    photo = BytesIO()
+    Image.new("RGB", (160, 120), "blue").save(photo, format="JPEG")
+    data = "data:image/jpeg;base64," + base64.b64encode(photo.getvalue()).decode("ascii")
+
+    updated = client.patch("/api/v1/me", headers=alice, json={"photo": data})
+    assert updated.status_code == 200, updated.text
+    account = updated.json()["account"]
+    saved = account["photo"]
+    assert saved.startswith("data:image/jpeg;base64,")
+    with Image.open(BytesIO(base64.b64decode(saved.split(",", 1)[1]))) as thumb:
+        assert thumb.size == (256, 256)
+        assert thumb.format == "JPEG"
+    assert client.get("/api/v1/me", headers=alice).json()["account"]["photo"] == saved
+    peer_url = "/api/v1/peers/" + account["id"]
+    assert client.get(peer_url, headers=bob).json()["profile"]["photo"] == saved
+
+    invalid = client.patch("/api/v1/me", headers=alice, json={
+        "photo": "data:image/jpeg;base64,not-an-image",
+    })
+    assert invalid.status_code == 422
+    assert client.get("/api/v1/me", headers=alice).json()["account"]["photo"] == saved
+    assert client.patch("/api/v1/me", headers=alice, json={
+        "visibility": "Hidden from peer search",
+    }).status_code == 200
+    assert client.get(peer_url, headers=bob).status_code == 404
+    removed = client.patch("/api/v1/me", headers=alice, json={"photo": None})
+    assert removed.status_code == 200
+    assert removed.json()["account"]["photo"] is None
 
 
 def test_export_contains_own_data_only(client):
