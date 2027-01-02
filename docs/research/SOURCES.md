@@ -84,6 +84,33 @@ Accessed 29 December 2026 unless stated otherwise.
 | S65 | [Shiksha admission counselling](https://www.shiksha.com/college-admission-counselling) | E3 | Score/location/budget shortlist; 15K+ colleges |
 | S66 | [Careers360 college predictor](https://university.careers360.com/college-predictor) | E3 | Exam-based predictor |
 
+## Messaging interface (R19)
+
+| ID | Source | Level | Supports |
+|---|---|---|---|
+| S100 | [Slack — Send and read messages](https://slack.com/intl/en-in/help/articles/201457107-Send-and-read-messages-Send-and-read-messages) | E3 | Bold unread rows; "Unread messages" view; mark unread |
+| S101 | [Slack — View all your unread messages](https://slack.com/help/articles/226410907-View-all-your-unread-messages) | E3 | Mark-as-read clearing; keyboard path (F6, arrows) |
+| S102 | [Slack — Use threads to organize discussions](https://slack.com/help/articles/115000769927-Use-threads-to-organize-discussions-) | E3 | Threads; unread replies first |
+| S103 | [Meta — WhatsApp Cloud API messages webhook](https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks/components) | E1 | `sent`/`delivered`/`read` status lifecycle |
+| S104 | [Microsoft — Use read receipts in Microsoft Teams](https://support.microsoft.com/office/use-read-receipts-for-messages-in-microsoft-teams-533f2334-32ef-424b-8d56-ed30e019f856) | E3 | Read receipts setting; "sent" vs "read" wording |
+| S105 | [Telegram — Chat Folders, Archive, Channel Stats](https://telegram.org/blog/folders) | E3 | Folders, pinned chats, archive resurfacing |
+| S106 | [Telegram — Topics in Groups](https://telegram.org/blog/topics-in-groups-collectible-usernames) | E3 | Topics as sub-chats |
+| S107 | [Telegram Bot API — Message](https://core.telegram.org/bots/api#message) | E1 | `media_group_id` for album grouping |
+| S108 | [Discord — Appearance and message display](https://support.discord.com/hc/en-us/articles/207260127-How-to-Change-Discord-Color-Themes-and-Customize-Appearance-Settings) | E3 | Compact vs default density; message group spacing |
+| S109 | [Discord — Text channels and text chat](https://support.discord.com/hc/en-us/articles/4412085582359-Text-Channels-Text-Chat-in-Voice-Channels) | E3 | Grey vs red unread numbers |
+| S110 | [Discord — Message resource](https://discord.com/developers/docs/resources/message) | E1 | `before`/`after`/`around` keyset paging; newest-first |
+| S111 | [Slack — conversations.history](https://api.slack.com/methods/conversations.history) | E1 | Cursor and time paging, `has_more`, newest first |
+| S112 | [MDN — ARIA `log` role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/log_role) | E1 | Live chat log semantics, implicit `aria-live="polite"`, accessible name |
+| S113 | [MDN — `overflow-anchor`](https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-anchor) | E1 | Opting out of scroll anchoring |
+| S114 | [W3C WAI — Understanding SC 1.4.10 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | E1 | 320 CSS px reflow requirement |
+| S115 | [Chrome for Developers — viewport resize behaviour on Android](https://developer.chrome.com/blog/viewport-resize-behavior) | E1 | `interactive-widget` values; default `resizes-visual` |
+| S116 | [MDN — `<length>` (viewport-percentage units)](https://developer.mozilla.org/en-US/docs/Web/CSS/length) | E1 | `dvh`/`svh`/`lvh` definitions and resize caveat |
+| S117 | [MDN — `overscroll-behavior`](https://developer.mozilla.org/en-US/docs/Web/CSS/overscroll-behavior) | E1 | Scroll chaining and pull-to-refresh suppression |
+| S118 | [MDN — `VisualViewport`](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport) | E1 | Visual viewport API for keyboard-aware height |
+
+Vendor help-centre pages (E3) are reported as vendor claims about their own
+product, not as independent evaluation.
+
 ## Open-source code (read, not reused)
 
 | ID | Source | Level | Supports | Licence |

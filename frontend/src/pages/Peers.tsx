@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -14,6 +14,8 @@ import {
   Ban,
   Send,
   Handshake,
+  ArrowDown,
+  MessageSquare,
 } from 'lucide-react'
 import { Page } from '../layouts'
 import { Avatar, Go, Button, Modal, Confirm, Field, Select, SearchBox, Empty, Tabs } from '../ui'
@@ -21,7 +23,6 @@ import { client, current, connections, useData, active, visible, searchPeers, fe
 import {
   firstName,
   dateLabel,
-  today,
   levels,
   languages,
   slots,
@@ -287,30 +288,34 @@ export function FindPeers() {
     [filters, set] = useState(initial),
     [applied, apply] = useState(initial),
     [page, setPage] = useState(0),
-    [directory, setDirectory] = useState<{ items: Profile[]; total: number; truncated: boolean }>({
-      items: [], total: 0, truncated: false,
-    }),
-    [loading, setLoading] = useState(true),
-    [error, setError] = useState('')
+    // Results are tagged with the request they answer, so "loading" is derived
+    // from that key instead of being reset at the start of an effect.
+    [settled, setSettled] = useState<{
+      key: string; items: Profile[]; total: number; truncated: boolean
+    }>({ key: '', items: [], total: 0, truncated: false }),
+    [failure, setFailure] = useState<{ key: string; message: string } | null>(null)
+  const requestKey = JSON.stringify([applied, mode, page, programme])
+  const loading = settled.key !== requestKey
+  const directory = loading ? { items: [] as Profile[], total: 0, truncated: false } : settled
+  const error = failure?.key === requestKey ? failure.message : ''
   const change = (key: keyof typeof initial) => (v: string) => set({ ...filters, [key]: v })
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    setError('')
     const { query, ...otherFilters } = applied
     searchPeers({
       ...otherFilters, q: query.trim().slice(0, 80),
       mode: ['all', 'mutual', 'helper', 'help'][modes.indexOf(mode)],
       programme: programme ?? '',
     }, page * peerPageSize, peerPageSize).then((result) => {
-      if (!cancelled) setDirectory(result)
+      if (cancelled) return
+      setSettled({ key: requestKey, ...result })
+      setFailure(null)
     }).catch(() => {
-      if (!cancelled) setError('Could not load peers. Try applying the filters again.')
-    }).finally(() => {
-      if (!cancelled) setLoading(false)
+      if (!cancelled)
+        setFailure({ key: requestKey, message: 'Could not load peers. Try applying the filters again.' })
     })
     return () => { cancelled = true }
-  }, [applied, mode, page, programme, data])
+  }, [requestKey, applied, mode, page, programme, data])
   const results = loading || error ? [] : directory.items
   return (
     <Page
@@ -473,19 +478,28 @@ export function FindPeers() {
     </Page>
   )
 }
-function Safety({ peer, context }: { peer: Profile; context: string }) {
+function Safety({
+  peer,
+  context,
+  compact = false,
+}: {
+  peer: Profile
+  context: string
+  compact?: boolean
+}) {
   const [dialog, set] = useState(''),
     navigate = useNavigate()
   const close = () => set('')
+  const label = compact ? 'sr-only sm:not-sr-only' : ''
   return (
-    <div className="row">
+    <div className="row shrink-0">
       <Button onClick={() => set('Block')}>
         <Ban size={16} />
-        Block
+        <span className={label}>Block</span>
       </Button>
       <Button onClick={() => set('Report')}>
         <Flag size={16} />
-        Report
+        <span className={label}>Report</span>
       </Button>
       {dialog === 'Block' && (
         <Confirm
@@ -545,25 +559,29 @@ function Safety({ peer, context }: { peer: Profile; context: string }) {
     </div>
   )
 }
+// Peer ids are UUIDs; anything else is a stale link or a mock slug and is
+// answered without a request.
+const PEER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export function PeerProfile() {
   const { id } = useParams(),
     data = useData(),
-    existing = visible(data).find((p) => p.id === id)
+    existing = visible(data).find((p) => p.id === id),
+    known = !!id && PEER_ID.test(id)
   const [params] = useSearchParams()
   const [detail, setDetail] = useState<{ id: string; profile: Profile | null } | null>(null)
   useEffect(() => {
-    if (!id || existing) return
+    if (!known || existing) return
     let cancelled = false
-    setDetail(null)
     fetchPeer(id).then((profile) => {
       if (!cancelled) setDetail({ id, profile })
     }).catch(() => {
       if (!cancelled) setDetail({ id, profile: null })
     })
     return () => { cancelled = true }
-  }, [id, existing, data])
+  }, [id, known, existing, data])
   const p = existing ?? (detail?.id === id ? detail?.profile : null)
-  if (!p && id && detail?.id !== id)
+  if (!p && known && detail?.id !== id)
     return <Page title="Peer profile"><p role="status">Loading profile…</p></Page>
   if (!p)
     return (
@@ -722,18 +740,78 @@ export function Requests() {
     </Page>
   )
 }
+const GROUP_WINDOW = 5 * 60 * 1000
+const dayOf = (iso: string) => iso.slice(0, 10)
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+function dayLabel(iso: string) {
+  const date = new Date(iso),
+    now = new Date(),
+    days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  return date.toLocaleDateString(
+    'en-US',
+    date.getFullYear() === now.getFullYear()
+      ? { weekday: 'short', day: 'numeric', month: 'short' }
+      : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' },
+  )
+}
+/** Absolute label for a bubble; the visible caption carries only the clock time. */
+const stamp = (iso: string) => dayLabel(iso) + ' · ' + timeOf(iso)
+function listStamp(iso?: string) {
+  if (!iso) return ''
+  const date = new Date(iso),
+    now = new Date()
+  if (date.toDateString() === now.toDateString()) return timeOf(iso)
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+}
+/**
+ * An earlier page and the snapshot overlap: the snapshot always holds the newest
+ * messages, so a reload can bring back rows the reader already paged in.
+ */
+function mergeMessages(pages: Message[], latest: Message[]): Message[] {
+  const seen = new Set<string>()
+  const merged: Message[] = []
+  for (const message of [...pages, ...latest]) {
+    const key = message.id ?? message.createdAt + '|' + (message.fromMe ? 1 : 0) + '|' + message.text
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push(message)
+  }
+  return merged
+}
 export function Messages() {
   const data = useData(),
     [params, set] = useSearchParams(),
     [query, search] = useState('')
-  const list = connections(data).filter(
-    (r) => r.status === 'Accepted' && visible(data).some((p) => p.id === r.peer),
-  )
-  const currentId = params.get('peer'),
-    r = list.find((r) => r.peer === currentId) ?? (!currentId ? list[0] : undefined)
   const peers = visible(data)
-  const peer = peers.find((p) => p.id === r?.peer)
   const messages = data.messages.filter((m) => m.owner === data.session)
+  const accepted = connections(data).filter((r) => r.status === 'Accepted')
+  // One inbox row per accepted connection: the connection carries the subject,
+  // the conversation carries recency and unread.
+  const inbox = accepted
+    .map((request) => ({ request, peer: peers.find((p) => p.id === request.peer) }))
+    .filter((item): item is { request: Request; peer: Profile } => Boolean(item.peer))
+    .map((item) => ({
+      ...item,
+      conversation: data.conversations.find((c) => c.peer === item.peer.id),
+    }))
+    .sort((a, b) => {
+      const left = a.conversation?.lastMessageAt ?? '',
+        right = b.conversation?.lastMessageAt ?? ''
+      return right.localeCompare(left) || a.peer.name.localeCompare(b.peer.name)
+    })
+  const currentId = params.get('peer')
+  const row =
+    inbox.find((item) => item.peer.id === currentId) ?? (!currentId ? inbox[0] : undefined)
+  const peer = row?.peer
+  const peerId = peer?.id
   // Pages are tagged with the conversation they belong to, so switching threads
   // starts clean without an effect that resets state.
   const [pages, setPages] = useState<{ peer?: string; items: Message[]; exhausted: boolean }>({
@@ -741,193 +819,369 @@ export function Messages() {
     exhausted: false,
   })
   const [paging, setPaging] = useState(false)
-  const older = pages.peer === peer?.id ? pages.items : []
-  const exhausted = pages.peer === peer?.id && pages.exhausted
-  const thread = [
-    ...older.filter((m) => m.peer === peer?.id),
-    ...messages.filter((m) => m.peer === peer?.id),
-  ]
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [pendingNew, setPendingNew] = useState(false)
+  const older = pages.peer === peerId ? pages.items : []
+  const exhausted = pages.peer === peerId && pages.exhausted
+  const thread = peerId ? mergeMessages(older, messages).filter((m) => m.peer === peerId) : []
   const oldest = thread[0]
   const first = oldest?.createdAt
   const canPage = Boolean(first) && !exhausted && !paging && thread.length >= MESSAGE_PAGE
+  const logRef = useRef<HTMLDivElement>(null)
+  const composerRef = useRef<HTMLTextAreaElement>(null)
+  // Whether a new message may move the view.
+  const atBottom = useRef(true)
+  const lastId = thread.at(-1)?.id ?? ''
+  const lastFromMe = thread.at(-1)?.fromMe ?? false
+  // The unread count at the moment the thread opened, so the "Unread messages"
+  // divider survives the mark-as-read call that clears the badge.
+  const [baseline, setBaseline] = useState<{ peer?: string; count: number }>(() => ({
+    peer: inbox[0]?.peer.id,
+    count: inbox[0]?.conversation?.unread ?? 0,
+  }))
+  const scrollToEnd = () => {
+    const box = logRef.current
+    if (!box) return
+    box.scrollTop = box.scrollHeight
+    atBottom.current = true
+    setPendingNew(false)
+  }
   const loadEarlier = async () => {
-    if (!peer || !first) return
-    const box = threadBox.current
+    if (!peerId || !first) return
+    const box = logRef.current
     const before = box?.scrollHeight ?? 0
     setPaging(true)
     try {
-      const page = await client.history(peer.id, first, oldest?.id)
+      const page = await client.history(peerId, first, oldest?.id)
       setPages((current) => {
-        const mine = current.peer === peer.id ? current.items : []
+        const mine = current.peer === peerId ? current.items : []
         return {
-          peer: peer.id,
+          peer: peerId,
           // A short page means the conversation has no older messages left.
           exhausted: page.length < MESSAGE_PAGE,
-          items: [...page.filter((m) => !mine.some((o) => sameMessage(o, m))), ...mine],
+          items: mergeMessages(
+            page.filter((m) => !mine.some((o) => sameMessage(o, m))),
+            mine,
+          ),
         }
       })
-      // Prepending pushes the text down; give the reader back the height the
-      // new page added so their place in the thread does not move.
-      if (box) requestAnimationFrame(() => {
-        box.scrollTop += box.scrollHeight - before
-      })
+      // Prepending pushes the text down; give the reader back the height the new
+      // page added so their place in the thread does not move.
+      if (box)
+        requestAnimationFrame(() => {
+          box.scrollTop += box.scrollHeight - before
+        })
     } catch {
       /* client.history already reported the failure */
     } finally {
       setPaging(false)
     }
   }
-  // Only a newly arrived message should pull the view to the bottom; loading
-  // an earlier page must leave the reader where they were.
-  const newest = messages.filter((m) => m.peer === peer?.id).length
-  const box = useRef<HTMLDivElement>(null)
-  const threadBox = useRef<HTMLDivElement>(null)
+  // Follow the conversation only when the reader is already at the bottom, and
+  // clear the unread marker once the newest message has been seen.
   useEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight
-  }, [newest, peer])
+    if (!peerId) return
+    if (!lastId || lastFromMe || atBottom.current) {
+      scrollToEnd()
+      if (lastId && !lastFromMe) void client.markRead(peerId)
+      return
+    }
+    setPendingNew(true)
+  }, [peerId, lastId, lastFromMe])
+  // Keep the composer one line tall until the text needs more room.
+  useEffect(() => {
+    const box = composerRef.current
+    if (!box) return
+    box.style.height = 'auto'
+    box.style.height = Math.min(box.scrollHeight, 132) + 'px'
+  }, [draft, peerId])
+  const send = async (event: FormEvent) => {
+    event.preventDefault()
+    const text = draft.trim()
+    if (!peerId || !text || sending) return
+    setSending(true)
+    const ok = await client.send(peerId, text)
+    setSending(false)
+    if (ok) {
+      setDraft('')
+      scrollToEnd()
+      composerRef.current?.focus()
+    }
+  }
+  // Anchor the divider on the first unread message *from the peer*; the unread
+  // count includes only their messages, so a reply of mine must not swallow it.
+  const dividerIndex = (() => {
+    if (baseline.peer !== peerId || baseline.count <= 0) return -1
+    let seen = 0
+    for (let i = thread.length - 1; i >= 0; i -= 1) {
+      if (thread[i].fromMe) continue
+      seen += 1
+      if (seen === baseline.count) return i
+    }
+    return 0
+  })()
+  const visibleRows = inbox.filter((item) =>
+    item.peer.name.toLowerCase().includes(query.trim().toLowerCase()),
+  )
   return (
     <Page
       title="Messages"
       description="Text messaging with accepted study connections only."
       actions={null}
       compact
+      fill
     >
-      <section className="grid lg:grid-cols-3 strong rounded-xl overflow-hidden bg-surface lg:min-h-[640px]">
+      <section
+        aria-label="Messages workspace"
+        className="flex min-h-0 flex-1 overflow-hidden rounded-xl border-2 border-ink bg-surface"
+      >
         <div
-          className={(currentId && peer ? 'hidden lg:block ' : '') + 'min-w-0 border-r border-line'}
+          className={
+            'min-h-0 w-full flex-col border-line lg:flex lg:w-80 lg:shrink-0 lg:border-r ' +
+            (currentId && peer ? 'hidden lg:flex' : 'flex')
+          }
         >
-          <div className="p-4">
+          <div className="shrink-0 border-b border-line p-3">
             <SearchBox value={query} set={search} label="Search conversations" />
           </div>
-          {list
-            .filter((r) =>
-              peers
-                .find((p) => p.id === r.peer)
-                ?.name.toLowerCase()
-                .includes(query.toLowerCase()),
-            )
-            .map((r) => {
-              const p = peers.find((p) => p.id === r.peer)!,
-                last = messages.filter((m) => m.peer === p.id).at(-1)
+          <ul
+            aria-label="Conversations"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          >
+            {visibleRows.map((item) => {
+              const last = messages.filter((m) => m.peer === item.peer.id).at(-1)
+              const count = item.conversation?.unread ?? 0
+              const selected = item.peer.id === peerId
               return (
-                <button
-                  key={r.id}
-                  className={
-                    'flex gap-3 text-left w-full p-4 border-t border-line ' +
-                    (peer === p ? 'bg-primary-soft' : 'hover:bg-container')
-                  }
-                  onClick={() => set({ peer: p.id })}
-                >
-                  <Avatar person={p} size={44} />
-                  <span className="field flex-1">
-                    <span className="between">
-                      <b>{p.name}</b>
-                      <small>{last?.time}</small>
+                <li key={item.request.id} className="border-b border-line last:border-b-0">
+                  <button
+                    type="button"
+                    aria-current={selected ? 'page' : undefined}
+                    className={
+                      'flex w-full gap-3 p-3 text-left hover:bg-container ' +
+                      (selected ? 'bg-primary-soft' : '')
+                    }
+                    onClick={() => {
+                      setBaseline({ peer: item.peer.id, count })
+                      set({ peer: item.peer.id })
+                    }}
+                  >
+                    <Avatar person={item.peer} size={44} />
+                    <span className="field min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <b className="truncate">{item.peer.name}</b>
+                        <small className="shrink-0">{listStamp(last?.createdAt)}</small>
+                      </span>
+                      <small className="truncate">{item.request.subject}</small>
+                      <span className="flex items-center gap-2">
+                        <small
+                          className={
+                            'line-clamp-2 min-w-0 flex-1 ' +
+                            (count ? 'font-semibold text-ink' : '')
+                          }
+                        >
+                          {last
+                            ? (last.fromMe ? 'You: ' : 'Peer: ') + last.text
+                            : 'Start a conversation'}
+                        </small>
+                        {count > 0 && (
+                          <span className="tag bg-primary text-white">
+                            {count > 9 ? '9+' : count}
+                            <span className="sr-only"> unread</span>
+                          </span>
+                        )}
+                      </span>
                     </span>
-                    <small>{r.subject}</small>
-                    <small className="line-clamp-2">{last?.text || 'Start a conversation'}</small>
-                  </span>
-                </button>
+                  </button>
+                </li>
               )
             })}
-          {!list.length ? (
+          </ul>
+          {!accepted.length && (
             <Empty>
               No accepted connections<Go to="/app/requests">Check requests</Go>
             </Empty>
-          ) : (
-            !list.some((r) =>
-              peers
-                .find((p) => p.id === r.peer)
-                ?.name.toLowerCase()
-                .includes(query.toLowerCase()),
-            ) && <p className="p-4">No conversations found.</p>
+          )}
+          {accepted.length > 0 && !visibleRows.length && (
+            <p className="p-4">No conversations match “{query.trim()}”.</p>
           )}
         </div>
-        {peer && r ? (
+        {peer && row ? (
           <div
             className={
-              (currentId ? '' : 'hidden lg:flex ') +
-              'lg:col-span-2 flex flex-col bg-background min-w-0'
+              'relative min-h-0 min-w-0 flex-1 flex-col ' +
+              (currentId ? 'flex' : 'hidden lg:flex')
             }
           >
-            <header className="between bg-surface p-4 border-b border-line">
-              <div className="row">
-                <button
-                  aria-label="Back to inbox"
-                  className="lg:hidden p-2"
-                  onClick={() => set({})}
-                >
-                  <ArrowLeft />
-                </button>
-                <Avatar person={peer} size={44} />
-                <div className="field">
-                  <Link to={'/app/peers/' + peer.id} className="text-ink">
-                    {peer.name}
-                  </Link>
-                  <small>{r.subject} · Accepted connection</small>
+            <header className="shrink-0 border-b border-line bg-surface p-2.5 sm:p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <button
+                    aria-label="Back to inbox"
+                    className="p-2 lg:hidden"
+                    onClick={() => set({})}
+                  >
+                    <ArrowLeft />
+                  </button>
+                  <Avatar person={peer} size={36} />
+                  <div className="field min-w-0">
+                    <Link to={'/app/peers/' + peerId} className="truncate text-ink">
+                      {peer.name}
+                    </Link>
+                    <small className="truncate">
+                      {row.request.subject} · Accepted connection
+                    </small>
+                  </div>
                 </div>
+                <Safety peer={peer} context="Peer Messages" compact />
               </div>
-              <Safety peer={peer} context="Peer Messages" />
             </header>
             <div
-              className="flex-1 p-4 md:p-6 stack gap-4 overflow-auto max-h-[60dvh] min-h-64"
-              ref={(node) => {
-                box.current = node
-                threadBox.current = node
-              }}
+              ref={logRef}
+              role="log"
+              aria-label={'Conversation with ' + peer.name}
               aria-live="polite"
-            >
-              <small className="text-center">{dateLabel(today())}</small>
-              {canPage && (
-                <Button onClick={loadEarlier} disabled={paging}>
-                  {paging ? 'Loading earlier messages…' : 'Load earlier messages'}
-                </Button>
-              )}
-              {thread.map((m, i) => (
-                <div
-                  className={'field max-w-lg ' + (m.fromMe ? 'self-end items-end' : 'self-start')}
-                  key={i}
-                >
-                  <div
-                    className={
-                      'rounded-lg p-4 ' +
-                      (m.fromMe
-                        ? 'bg-primary text-white border-2 border-ink'
-                        : 'bg-surface border border-line')
-                    }
-                  >
-                    {m.text}
-                  </div>
-                  <small>
-                    {m.fromMe ? 'You' : firstName(peer.name)} · {m.time}
-                  </small>
-                </div>
-              ))}
-              {!thread.length && <p>Start your first conversation with {peer.name}.</p>}
-            </div>
-            <form
-              key={peer.id}
-              className="outlined flex items-end gap-2 bg-surface p-4 border-t border-line"
-              onSubmit={async (e) => {
-                e.preventDefault()
-                const form = e.currentTarget
-                const text = String(new FormData(form).get('message'))
-                if (await client.send(peer.id, text)) form.reset()
+              // Focusable so keyboard and switch users can scroll the history.
+              tabIndex={0}
+              onScroll={(event) => {
+                const box = event.currentTarget
+                atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 64
+                if (atBottom.current && pendingNew) setPendingNew(false)
               }}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 [overflow-anchor:none] md:px-6"
             >
-              <div className="flex-1 min-w-0">
-                <Field label="Write a message">
-                  <input name="message" required maxLength={1000} placeholder="Type your message" />
-                </Field>
+              {canPage && (
+                <div className="mb-4 flex justify-center">
+                  <Button onClick={loadEarlier} disabled={paging} aria-busy={paging}>
+                    {paging ? 'Loading earlier messages…' : 'Load earlier messages'}
+                  </Button>
+                </div>
+              )}
+              {!thread.length && (
+                <div className="mx-auto flex max-w-sm flex-col items-center gap-2 py-8 text-center">
+                  <Handshake className="text-primary" aria-hidden="true" />
+                  <b>Say hello to {firstName(peer.name)}</b>
+                  <p>
+                    You connected over {row.request.subject}. Agree a time, a topic, or what you
+                    want to cover first.
+                  </p>
+                </div>
+              )}
+              {thread.map((m, i) => {
+                const previous = thread[i - 1],
+                  next = thread[i + 1]
+                const newDay = !previous || dayOf(previous.createdAt) !== dayOf(m.createdAt)
+                const sameGroup =
+                  Boolean(previous) &&
+                  !newDay &&
+                  previous.fromMe === m.fromMe &&
+                  new Date(m.createdAt).getTime() - new Date(previous.createdAt).getTime() <
+                    GROUP_WINDOW
+                const endsGroup =
+                  !next ||
+                  next.fromMe !== m.fromMe ||
+                  dayOf(next.createdAt) !== dayOf(m.createdAt) ||
+                  new Date(next.createdAt).getTime() - new Date(m.createdAt).getTime() >=
+                    GROUP_WINDOW
+                return (
+                  <div key={m.id ?? i}>
+                    {newDay && (
+                      <p
+                        role="separator"
+                        aria-label={dayLabel(m.createdAt)}
+                        className="my-4 text-center text-[11px] font-semibold uppercase tracking-wide text-muted"
+                      >
+                        {dayLabel(m.createdAt)}
+                      </p>
+                    )}
+                    {i === dividerIndex && (
+                      <p
+                        role="separator"
+                        aria-label="Unread messages"
+                        className="my-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-primary"
+                      >
+                        <span className="h-px flex-1 bg-primary" aria-hidden="true" />
+                        Unread messages
+                        <span className="h-px flex-1 bg-primary" aria-hidden="true" />
+                      </p>
+                    )}
+                    <div
+                      className={
+                        'flex flex-col ' +
+                        (m.fromMe ? 'items-end ' : 'items-start ') +
+                        (sameGroup ? 'mt-1' : 'mt-4')
+                      }
+                    >
+                      <div
+                        className={
+                          'max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-4 py-2.5 md:max-w-[75%] ' +
+                          (m.fromMe
+                            ? 'bg-primary text-white border-2 border-ink'
+                            : 'bg-surface border border-line')
+                        }
+                      >
+                        {m.text}
+                      </div>
+                      {endsGroup && (
+                        <small className="mt-1" title={stamp(m.createdAt)}>
+                          {m.fromMe ? 'You' : firstName(peer.name)} ·{' '}
+                          {m.time || timeOf(m.createdAt)}
+                        </small>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            {pendingNew && (
+              <button
+                type="button"
+                onClick={scrollToEnd}
+                className="pill solid absolute bottom-24 left-1/2 -translate-x-1/2 shadow-lg"
+              >
+                New messages <ArrowDown size={16} aria-hidden="true" />
+              </button>
+            )}
+            <form
+              key={peerId}
+              className="shrink-0 border-t border-line bg-surface p-3 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]"
+              onSubmit={send}
+            >
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <Field label="Write a message">
+                    <textarea
+                      ref={composerRef}
+                      name="message"
+                      rows={1}
+                      required
+                      maxLength={1000}
+                      placeholder="Type your message"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          e.currentTarget.form?.requestSubmit()
+                        }
+                      }}
+                      className="resize-none overflow-y-auto"
+                    />
+                  </Field>
+                </div>
+                <Button type="submit" primary disabled={!draft.trim() || sending}>
+                  Send <Send size={16} aria-hidden="true" />
+                </Button>
               </div>
-              <Button type="submit" primary>
-                Send <Send size={16} />
-              </Button>
             </form>
           </div>
         ) : (
-          <div className="lg:col-span-2 p-6">
-            <p>Select an accepted connection to start messaging.</p>
+          <div className="hidden min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center lg:flex">
+            <MessageSquare className="text-primary" aria-hidden="true" />
+            <b>Select a conversation</b>
+            <p>Messaging opens once a study connection accepts your request.</p>
+            <Go to="/app/peers">Find peers</Go>
           </div>
         )}
       </section>

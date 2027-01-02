@@ -53,6 +53,16 @@ See [R17](R17-tech-stack-stitch-supabase.md) for comparison, security boundaries
 
 See [R18](R18-website-ui-and-screen-inventory.md) for competitor evidence, proposed routes, actions, state variants and design sequence.
 
+## Messaging interface decisions (R19 — implemented)
+
+- D34: The messages screen **owns the viewport height** (one scrolling history between a fixed header and a fixed composer); the document never scrolls. Rejected: a capped history (`max-h-[60dvh]`) inside a scrolling page.
+- D35: Unread is **reader-private and cleared on open**; the in-thread divider is anchored on the *n*-th newest message from the peer, not on `length - unread`. Rejected: receipts visible to the sender, mark-unread.
+- D36: Messages **group by sender within five minutes** with one caption per group and a day separator; no per-bubble timestamp.
+- D37: Safety actions (Block, Report) stay in the thread header but become **icon-only below `sm`**, so the header stays one line and the composer survives an open keyboard. Rejected: hiding them behind a menu (an extra tap for a safety control).
+- D38: **No typing indicators, edits, deletions, attachments or threads**; text-only inside accepted connections (restates D15 with R19 evidence).
+
+See [R19](R19-messaging-ui.md) for the source evidence, the measured layout numbers and the browser tests.
+
 ## Decisions deliberately left open
 
 | Question | Why open | What would settle it |
